@@ -18,6 +18,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#F5F0E6,#15130f);--paper:light-dark(#fbf8f1,#1d1a15);--ink:light-dark(#1C1C1C,#efe9dc);--sub:light-dark(#4A4A4A,#b8b1a3);--line:light-dark(#d8ceba,#3a342b);--seal:light-dark(#B5332E,#e2625b);--w0:light-dark(#2f7a46,#7cc293);--w1:light-dark(#c0392b,#ef7a6c);--w2:light-dark(#a07a2c,#d8b263);--w3:light-dark(#6f7580,#b9c0cc);--w4:light-dark(#1f3c66,#86a8db)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.han{font-family:"Noto Serif KR",serif}
@@ -33,7 +34,7 @@ p{margin:0 0 10px;max-width:68ch}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 14px;padding:16px;margin-top:18px;align-items:end}
 .fld{display:grid;gap:4px}
 .fld label,.lab{font-size:13px;color:var(--sub)}
-select,input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;height:44px;padding:0 8px;width:100%}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;height:44px;padding:0 8px;width:100%}
 select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 .date{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px}
 .time{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -44,6 +45,18 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .btn:hover{filter:brightness(1.08)}
 .err{color:var(--seal);font-weight:700;margin:10px 0 0}
 .note{font-size:13px;color:var(--sub)}
+.saved{padding:14px 16px;margin-top:12px}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.btn.ghost{background:transparent;color:var(--seal);border:1px solid var(--seal)}
+.slist{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.slist:empty{display:none}
+.slist li{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.slist button{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;min-height:44px;padding:4px 10px;text-align:left}
+.slist .sl small{display:block;font-size:12.5px;color:var(--sub);line-height:1.3}
+.slist .sl b{font-weight:700;line-height:1.3}
+.slist li.on{border-color:var(--seal)}
+.slist .sx{color:var(--sub);border-left:1px solid var(--line);padding:0 12px;font-size:18px}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.srow input{grid-column:1/-1}}
 .nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
 .nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:4px}
 .nav a:hover{background:var(--paper)}
@@ -140,6 +153,8 @@ footer p{max-width:90ch}
 <button class="btn full" type="submit">사주 보기</button>
 </form>
 <p class="err" id="err" hidden></p>
+<div class="panel saved"><div class="srow"><input type="text" id="sname" maxlength="20" placeholder="이름 (예: 나, 엄마)" aria-label="저장할 이름"><button type="button" class="btn" id="sbtn">결과 저장</button><button type="button" class="btn ghost" id="slink">링크 복사</button></div>
+<p class="note" id="smsg" style="margin:8px 0 0">저장한 사주는 이 브라우저에 남아 다음에 바로 불러올 수 있습니다. 다른 기기에서 보려면 링크를 복사해 보내세요.</p><ul class="slist" id="slist"></ul></div>
 <p class="note" id="sample">처음 화면은 예시 입력값(1990년 5월 15일 14시 30분, 서울, 남)으로 계산한 결과입니다.</p>
 </div></header>
 <nav class="nav" aria-label="바로가기"><a href="#myeongsik">명식</a><a href="#nature">타고난 성향</a><a href="#fill">부족한 기운</a><a href="#life">분야별 운</a><a href="#move">이사 방향</a><a href="#shinsal">신살</a><a href="#luck">대운</a><a href="#y2027">2027 운세</a><a href="#tojeong">토정비결</a></nav>

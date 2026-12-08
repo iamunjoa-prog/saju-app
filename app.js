@@ -53,7 +53,9 @@ $('home').innerHTML=opt('same','태어난 곳과 같음')+plOpts();
 const KEY='saju-input-v2',IDS=['sex','cal','y','m','d','hh','mi','place','home','zi','clon','ctz'];
 const DEF={sex:'M',cal:'solar',y:'1990',m:'5',d:'15',hh:'14',mi:'30',place:'0',home:'same',zi:'jo',clon:'127',ctz:'9',corr:true};
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-const init=saved||DEF;IDS.forEach(k=>{if(init[k]!=null)$(k).value=init[k]});$('corr').checked=init.corr!==false;
+const QP=new URLSearchParams(location.search);let fromUrl=null;
+if(QP.has('y')){fromUrl={};IDS.forEach(k=>{if(QP.has(k))fromUrl[k]=QP.get(k)});fromUrl.corr=QP.get('corr')!=='0';saved=saved||fromUrl}
+const init=fromUrl||saved||DEF;IDS.forEach(k=>{if(init[k]!=null)$(k).value=init[k]});$('corr').checked=init.corr!==false;
 if(saved)$('sample').hidden=true;
 const read=()=>{const o={};IDS.forEach(k=>o[k]=$(k).value);o.corr=$('corr').checked;return o};
 const J=(e,k)=>{const b=e===0||e===3;return{이가:b?'이':'가',은는:b?'은':'는',을를:b?'을':'를'}[k]};
@@ -265,6 +267,43 @@ function render(r,v){
   '<div class="mgrid">'+mg+'</div></div></section>');
  return out.join('');
 }
+// 저장한 사주
+const SK='saju-saved-v1';
+const loadS=()=>{try{const a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const storeS=a=>{try{localStorage.setItem(SK,JSON.stringify(a));return true}catch(e){return false}};
+const p2=n=>String(n).padStart(2,'0');
+const sumTxt=v=>(v.cal==='solar'?'':v.cal==='leap'?'음(윤) ':'음 ')+v.y+'.'+v.m+'.'+v.d+' '+(v.hh==='x'?'시각 모름':p2(v.hh)+':'+p2(v.mi))+' · '+(v.sex==='M'?'남':'여');
+const same=(a,b)=>IDS.every(k=>String(a[k])===String(b[k]))&&(a.corr!==false)===(b.corr!==false);
+const smsg=t=>{$('smsg').textContent=t};
+function drawSaved(){
+ const a=loadS(),cur=read();
+ $('slist').innerHTML=a.map((o,i)=>'<li'+(same(o.v,cur)?' class="on"':'')+'><button type="button" class="sl" data-i="'+i+'"><b>'+esc(o.name)+'</b><small>'+esc(sumTxt(o.v))+'</small></button><button type="button" class="sx" data-x="'+i+'" aria-label="'+esc(o.name)+' 삭제">×</button></li>').join('');
+}
+$('sbtn').addEventListener('click',()=>{
+ const a=loadS(),v=read();let name=$('sname').value.trim();
+ if(!name)name='사주 '+(a.length+1);
+ const i=a.findIndex(o=>o.name===name);
+ if(i>=0)a[i]={name,v,t:Date.now()};else a.unshift({name,v,t:Date.now()});
+ if(storeS(a)){smsg('「'+name+'」'+(i>=0?' 내용을 바꿔 저장했습니다.':' 저장했습니다. 아래 목록에서 언제든 다시 불러올 수 있습니다.'));$('sname').value=name}
+ else smsg('저장하지 못했습니다. 브라우저의 사이트 데이터 저장이 꺼져 있는지 확인해 주세요.');
+ drawSaved();
+});
+$('slist').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const a=loadS();
+ if(b.dataset.x!=null){const o=a[+b.dataset.x];if(o&&confirm('「'+o.name+'」을(를) 목록에서 지울까요?')){a.splice(+b.dataset.x,1);storeS(a);smsg('「'+o.name+'」을(를) 지웠습니다.');drawSaved()}return}
+ const o=a[+b.dataset.i];if(!o)return;
+ IDS.forEach(k=>{if(o.v[k]!=null)$(k).value=o.v[k]});$('corr').checked=o.v.corr!==false;$('sname').value=o.name;
+ run(true);drawSaved();smsg('「'+o.name+'」의 사주를 불러왔습니다.');
+});
+$('slink').addEventListener('click',async()=>{
+ const v=read(),q=new URLSearchParams();IDS.forEach(k=>{if((k!=='clon'&&k!=='ctz')||v.place==='custom')q.set(k,v[k])});if(!v.corr)q.set('corr','0');
+ const n=$('sname').value.trim();if(n)q.set('n',n);
+ const url=location.origin+location.pathname+'?'+q;
+ try{await navigator.clipboard.writeText(url);smsg('링크를 복사했습니다. 이 링크를 열면 같은 사주 결과가 나옵니다.')}catch(e){prompt('이 링크를 복사하세요',url)}
+});
+if(QP.has('n'))$('sname').value=QP.get('n');
+$('f').addEventListener('change',drawSaved);
+drawSaved();
 $('f').addEventListener('submit',e=>{e.preventDefault();run(true)});
 $('f').addEventListener('change',()=>run(true));
 run(false);
