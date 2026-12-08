@@ -49,7 +49,8 @@ h='';for(let d=1;d<=31;d++)h+=opt(d,d+'일');$('d').innerHTML=h;
 h=opt('x','시각 모름');for(let i=0;i<24;i++)h+=opt(i,pad(i)+'시');$('hh').innerHTML=h;
 h='';for(let i=0;i<60;i++)h+=opt(i,pad(i)+'분');$('mi').innerHTML=h;
 $('place').innerHTML=plOpts()+'<optgroup label="그 밖">'+opt('custom','해외·직접 입력')+'</optgroup>';
-$('home').innerHTML=opt('same','태어난 곳과 같음')+plOpts();
+const DL=[];TX.DIST.forEach(([c,ds])=>ds.forEach(d=>DL.push({g:c,city:c,n:c+' '+d[0],s:d[0],lat:d[1],lon:d[2]})));
+$('home').innerHTML=opt('same','태어난 곳과 같음')+TX.DIST.map(([c])=>'<optgroup label="'+c+' (구·군)">'+DL.map((d,i)=>d.city===c?opt('g'+i,d.n):'').join('')+'</optgroup>').join('')+plOpts();
 const KEY='saju-input-v2',IDS=['sex','cal','y','m','d','hh','mi','place','home','zi','clon','ctz'];
 const DEF={sex:'M',cal:'solar',y:'1990',m:'5',d:'15',hh:'14',mi:'30',place:'0',home:'same',zi:'jo',clon:'127',ctz:'9',corr:true};
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -105,7 +106,11 @@ function render(r,v){
  const ratio=sup/all,strong=ratio>=0.5,lvl=ratio>=0.62?'신강':ratio>=0.5?'중화에 가까운 신강':ratio>=0.38?'중화에 가까운 신약':'신약';
  // 용신
  const gEl=g=>(dE+g)%5;let yong;
- if(strong){yong=gc[4]>=gc[0]?2:(gc[3]>0?3:1)}else{const dr=[gc[1],gc[2],gc[3]],mx=dr.indexOf(Math.max(...dr));yong=mx===1?0:4}
+ // 1차 후보를 정하되, 이미 3개 이상 넘치는 오행이면 같은 쪽(돕는 쪽/빼는 쪽)의 다른 후보로 바꾼다
+ const over=g=>cnt[gEl(g)]>=3;let prim;
+ if(strong){prim=gc[4]>=gc[0]?2:(gc[3]>0?3:1);const alt=[prim,...[2,3,1].filter(g=>g!==prim)].find(g=>!over(g));yong=alt===undefined?prim:alt}
+ else{const dr=[gc[1],gc[2],gc[3]],mx=dr.indexOf(Math.max(...dr));prim=mx===1?0:4;const o=prim?0:4;yong=over(prim)&&!over(o)?o:prim}
+ const yFall=yong!==prim;
  const yE=gEl(yong),hE=(yE+4)%5,giE=(yE+3)%5;
  const season=[5,6,7].includes(P.m.b)?'여름':[11,0,1].includes(P.m.b)?'겨울':null;
  const johu=season==='여름'&&cnt[4]<=1?4:season==='겨울'&&cnt[1]<=1?1:null;
@@ -150,10 +155,12 @@ function render(r,v){
   '</div></section>');
  // 부족한 것과 채우는 법
  const few0=cnt.map((c,e)=>c===0?e:-1).filter(e=>e>=0),few=few0.length?few0:cnt.map((c,e)=>c===1?e:-1).filter(e=>e>=0),many=cnt.map((c,e)=>c>=3?e:-1).filter(e=>e>=0);
- const strongWhy=strong?(yong===2?'인성이 많아 생각에 비해 실행이 늦으니, 결과를 만드는 재성':yong===3?'비겁이 강해 고집이 세니, 나를 다듬는 관성':'비겁이 강하고 관성이 없어, 힘을 밖으로 쓰는 식상'):(yong===0?'재성이 많아 힘이 부치니, 나와 같은 편인 비겁':'식상이나 관성에 힘이 빠지니, 나를 돕는 인성');
- out.push('<section class="band" id="fill"><div class="wrap"><h2>부족한 기운은 '+(few.length?few.map(e=>EL[e]+'('+ELK[e]+')').join(', '):'뚜렷하지 않고')+(few.length?', ':' ')+'채울 기운은 '+EL[yE]+'('+ELK[yE]+')입니다</h2>'+
+ const strongWhy=strong?(yFall?'힘이 넉넉한데 '+GRP[prim]+' 기운은 이미 넘치니, '+['','재능을 밖으로 쓰는 식상','결과를 만드는 재성','나를 다듬는 관성'][yong]:yong===2?'인성이 많아 생각에 비해 실행이 늦으니, 결과를 만드는 재성':yong===3?'비겁이 강해 고집이 세니, 나를 다듬는 관성':'비겁이 강하고 관성이 없어, 힘을 밖으로 쓰는 식상')
+  :(yFall?(yong===4?'재성이 많아 힘이 부치지만 나와 같은 비겁 기운은 이미 넘치니, 나를 돕는 인성':'힘이 약한데 나를 돕는 인성 기운은 이미 넘치니, 나와 같은 편인 비겁'):yong===0?'재성이 많아 힘이 부치니, 나와 같은 편인 비겁':'식상이나 관성에 힘이 빠지니, 나를 돕는 인성');
+ const yIn=few.includes(yE),fewT=few.map(e=>EL[e]+'('+ELK[e]+')').join(', ');
+ out.push('<section class="band" id="fill"><div class="wrap"><h2>'+(!few.length?'부족한 기운은 뚜렷하지 않고, 채울 기운은 ':few.length>1&&yIn?'부족한 기운은 '+fewT+', 그중 먼저 채울 기운은 ':yIn?'부족하고 채울 기운은 ':'부족한 기운은 '+fewT+'이지만, 먼저 채울 기운은 ')+EL[yE]+'('+ELK[yE]+')입니다</h2>'+
   '<div class="cols"><div><h3>무엇이 부족하고 넘치나</h3>'+(lack.length?lack.map(e=>'<p>'+ELACK[e]+'</p>').join(''):'<p>다섯 오행이 모두 있어 균형이 좋은 편입니다.</p>')+(many.length?'<p>넘치는 기운: '+many.map(e=>EL[e]+'('+ELK[e]+') '+cnt[e]+'개').join(', ')+'. '+EMORE[many[0]]+'</p>':'')+'</div>'+
-  '<div><h3>무엇으로 채우나</h3><p>'+lvl+' 사주로, '+strongWhy+'의 기운인 <b>'+EL[yE]+'('+ELK[yE]+')</b>'+J(yE,'이가')+' 용신, 이를 낳아 주는 <b>'+EL[hE]+'('+ELK[hE]+')</b>'+J(hE,'이가')+' 희신입니다. 반대로 <b>'+EL[giE]+'('+ELK[giE]+')</b>'+J(giE,'은는')+' 용신을 누르니 과하게 쓰지 마세요.</p>'+(johu!==null?'<p><b>조후(계절 균형):</b> '+season+'에 태어났는데 '+EL[johu]+'('+ELK[johu]+')'+J(johu,'이가')+' 부족합니다. '+(johu===4?'뜨거운 사주를 식혀 줄 물 기운':'차가운 사주를 데워 줄 불 기운')+'을 함께 챙기면 좋습니다.</p>':'')+'<p class="note">용신은 억부(강약 조절) 기준으로 단순화해 정한 참고값입니다.</p></div></div>'+
+  '<div><h3>무엇으로 채우나</h3><p>'+lvl+' 사주로, '+strongWhy+'의 기운인 <b>'+EL[yE]+'('+ELK[yE]+')</b>'+J(yE,'이가')+' 용신, 이를 낳아 주는 <b>'+EL[hE]+'('+ELK[hE]+')</b>'+J(hE,'이가')+' 희신입니다. 반대로 <b>'+EL[giE]+'('+ELK[giE]+')</b>'+J(giE,'은는')+' 용신을 누르니 과하게 쓰지 마세요.</p>'+(few.length&&!yIn?'<p>개수로는 '+fewT+J(few[few.length-1],'이가')+' 적지만, 채울 기운은 개수가 아니라 나(일간 '+ST[ds]+')의 힘이 세고 약한 정도를 맞추는 쪽으로 정합니다. '+(few.includes(hE)?EL[hE]+'('+ELK[hE]+')'+J(hE,'은는')+' 희신이라 함께 채우면 좋습니다.':'')+'</p>':'')+(johu!==null?'<p><b>조후(계절 균형):</b> '+season+'에 태어났는데 '+EL[johu]+'('+ELK[johu]+')'+J(johu,'이가')+' 부족합니다. '+(johu===4?'뜨거운 사주를 식혀 줄 물 기운':'차가운 사주를 데워 줄 불 기운')+'을 함께 챙기면 좋습니다.</p>':'')+'<p class="note">용신은 억부(강약 조절) 기준으로 단순화해 정한 참고값입니다.</p></div></div>'+
   '<div class="cols" style="margin-top:16px">'+elCard(yE,'용신')+elCard(hE,'희신')+(johu!==null&&johu!==yE&&johu!==hE?elCard(johu,'조후'):'')+'</div></div></section>');
  // 평생 분야별 운
  const male=sex==='M',spouse=male?gc[2]:gc[3],child=male?gc[3]:gc[1];
@@ -194,17 +201,27 @@ function render(r,v){
  out.push('<section class="band alt" id="life"><div class="wrap"><h2>평생의 분야별 운</h2><p class="note">원국(타고난 여덟 글자)으로 본 기본 성향입니다. 해마다의 흐름은 아래 대운과 2027년 운세를 함께 보세요.</p><div class="ssl">'+
   L9.map(([n,t])=>'<div class="panel card"><h3>'+n+'</h3>'+t.map(x=>'<p>'+x+'</p>').join('')+'</div>').join('')+'</div></div></section>');
  // 이사 방향
- const home=v.home==='same'?bp:PL[+v.home],tgtDeg=ELDEG[yE],tgt2=ELDEG[hE];
- const near=(deg)=>home?PL.filter(c=>c!==home).map(c=>{const dy=c.lat-home.lat,dx=(c.lon-home.lon)*Math.cos(home.lat*Math.PI/180),ang=mod(Math.atan2(dx,dy)*180/Math.PI,360),km=Math.hypot(dx,dy)*111;return{...c,ang,km,dir:DIR8[Math.round(ang/45)%8]}}).filter(c=>c.km>=8&&c.km<=320&&(deg===null?c.km<=40:Math.abs(mod(c.ang-deg+180,360)-180)<=40)).sort((a,b)=>a.km-b.km).slice(0,8):[];
- const list=(arr)=>arr.length?'<ul class="cities">'+arr.map(c=>'<li><b>'+c.n+'</b><span>'+c.g+' · '+c.dir+'쪽 약 '+Math.round(c.km)+'km</span></li>').join('')+'</ul>':'<p class="note">이 방향에는 목록에 있는 도시가 가까이 없습니다. 같은 도시 안에서 그 방향의 동네를 고르세요.</p>';
+ const home=v.home==='same'?bp:v.home[0]==='g'?DL[+v.home.slice(1)]:PL[+v.home],tgtDeg=ELDEG[yE],tgt2=ELDEG[hE];
+ const homeCity=home?(home.city||(TX.DIST.some(([c])=>c===home.n)?home.n:null)):null;
+ const geo=c=>{const dy=c.lat-home.lat,dx=(c.lon-home.lon)*Math.cos(home.lat*Math.PI/180),ang=mod(Math.atan2(dx,dy)*180/Math.PI,360);return{...c,ang,km:Math.hypot(dx,dy)*111,dir:DIR8[Math.round(ang/45)%8]}};
+ const inDir=(c,deg,w=45)=>Math.abs(mod(c.ang-deg+180,360)-180)<=w;
+ // 같은 도시 안의 구·군
+ const inner=deg=>homeCity?DL.filter(d=>d.city===homeCity&&d!==home).map(geo).filter(c=>c.km>=1&&(deg===null?c.km<=6:inDir(c,deg,50))).sort((a,b)=>a.km-b.km).slice(0,5):[];
+ // 생활권 근교: 60km 이내 (같은 도시·북한 제외)
+ const SUB=PL.filter(c=>c.g!=='북한').concat(TX.NEARBY.map(([n,lat,lon])=>({g:'근교',n,lat,lon})));
+ const near=deg=>home?SUB.filter(c=>c.n!==homeCity&&c.n!==home.n).map(geo).filter(c=>c.km>=5&&c.km<=(deg===null?25:60)&&(deg===null||inDir(c,deg))).sort((a,b)=>a.km-b.km).slice(0,4):[];
+ const li=c=>'<li><b>'+esc(c.s||c.n)+'</b><span>'+c.dir+'쪽 약 '+(c.km<10?c.km.toFixed(1):Math.round(c.km))+'km</span></li>';
+ const list=deg=>{if(!home)return'';const a=inner(deg),b=near(deg);
+  return(homeCity?(a.length?'<p class="note" style="margin:0 0 4px">'+homeCity+' 안에서</p><ul class="cities">'+a.map(li).join('')+'</ul>':'<p class="note">'+homeCity+' 안에서는 같은 구 안에서 그 방향 동네를 고르세요.</p>'):'<p class="note">'+esc(home.n)+' 안에서는 그 방향 동네를 먼저 보세요.</p>')+
+   (b.length?'<p class="note" style="margin:8px 0 4px">가까운 근교</p><ul class="cities">'+b.map(li).join('')+'</ul>':'')};
  const dname=d=>d===null?'중앙':DIR8[Math.round(d/45)%8];
  const tjMonths=r.tj.months,dayB=P.d.b;
  const goodM=tjMonths.map(o=>{let s=BAL[r.tj.up]+TGS[tg(ds,o.s)];if(mod(o.b-dayB,12)===6)s-=2;return{...o,s}}).sort((a,b)=>b.s-a.s).slice(0,3).sort((a,b)=>a.n-b.n);
  const sonDays=o=>{const m=E.lmonth(2027,o.n,false);if(!m)return'';const len=m.e-m.s;return[9,10,19,20,29,30].filter(d=>d<=len).map(d=>{const J=m.s+d-1,[,mm,dd]=E.ymd(J);return mm+'/'+dd+'('+WK[(J+1)%7]+')'}).join(', ')};
  const sam=[11,3,7].includes(P.y.b)?'날삼재(삼재의 마지막 해)':null;
- out.push('<section class="band" id="move"><div class="wrap"><h2>'+(tgtDeg===null?'이사는 '+(home?esc(home.n)+' ':'지금 ')+'생활권 안에서 가까이 옮기는 것이 좋습니다':'이사는 '+(home?esc(home.n)+'에서 ':'')+dname(tgtDeg)+'쪽이 좋습니다')+'</h2><p class="note">'+(home?'기준: '+esc(home.n)+(v.home==='same'?' (태어난 곳. 위 입력에서 현재 사는 곳을 고르면 그 기준으로 바뀝니다)':''):'해외 출생은 현재 사는 곳을 고르면 지역을 추천합니다')+'</p>'+
-  '<div class="cols"><div><h3>1순위 · 용신 '+EL[yE]+'('+ELK[yE]+') 방향: '+TX.EL[yE].dir+'</h3>'+(tgtDeg===null?'<p>토가 용신이라 멀리 옮기기보다 지금 생활권 안에서 옮기는 것이 좋습니다. 가까운 지역:</p>':'')+list(near(tgtDeg))+'</div>'+
-  '<div><h3>2순위 · 희신 '+EL[hE]+'('+ELK[hE]+') 방향: '+TX.EL[hE].dir+'</h3>'+list(near(tgt2))+'<p class="note">'+EL[giE]+'('+ELK[giE]+') 방향인 '+TX.EL[giE].dir+'은 용신을 누르는 쪽이라 되도록 피하세요.</p></div>'+
+ out.push('<section class="band" id="move"><div class="wrap"><h2>'+(tgtDeg===null?'이사는 '+(home?esc(home.n)+' ':'지금 ')+'생활권 안에서 가까이 옮기는 것이 좋습니다':'이사는 '+(home?esc(home.n)+'에서 ':'')+dname(tgtDeg)+'쪽이 좋습니다')+'</h2><p class="note">'+(home?'기준: '+esc(home.n)+(v.home==='same'||!home.city&&homeCity?' (위 입력의 현재 사는 곳에서 구·군까지 고르면 더 정확해집니다)':''):'해외 출생은 현재 사는 곳을 고르면 지역을 추천합니다')+'</p>'+
+  '<div class="cols"><div><h3>1순위 · 용신 '+EL[yE]+'('+ELK[yE]+') 방향: '+TX.EL[yE].dir+'</h3>'+(tgtDeg===null?'<p>토가 용신이라 멀리 옮기기보다 지금 생활권 안에서 옮기는 것이 좋습니다.</p>':'')+list(tgtDeg)+'</div>'+
+  '<div><h3>2순위 · 희신 '+EL[hE]+'('+ELK[hE]+') 방향: '+TX.EL[hE].dir+'</h3>'+list(tgt2)+'<p class="note">'+EL[giE]+'('+ELK[giE]+') 방향인 '+TX.EL[giE].dir+'은 용신을 누르는 쪽이라 되도록 피하세요.</p></div>'+
   '<div><h3>2027년 이사 체크</h3><p>2027 정미년의 <b>대장군 방위는 동쪽</b>, <b>삼살 방위는 서쪽</b>입니다. 전통적으로 이 해에는 두 방향으로의 이사·큰 공사를 꺼립니다.'+(['동','북동','남동'].includes(dname(tgtDeg))||['서','북서','남서'].includes(dname(tgtDeg))?' 좋은 방향이 이 방위와 겹치니, 2027년에는 2순위 방향을 쓰거나 2028년으로 미루는 것을 권합니다.':'')+'</p>'+(sam?'<p>'+BR[P.y.b]+'띠라 2027년은 '+sam+'입니다. 큰 이동은 신중히 하되, 마무리의 해라 지나치게 걱정할 필요는 없습니다.</p>':'')+
   '<p><b>이사하기 좋은 달(음력):</b> '+goodM.map(o=>o.n+'월').join(', ')+'</p>'+goodM.map(o=>'<p class="note">음력 '+o.n+'월 손 없는 날: '+sonDays(o)+'</p>').join('')+'</div></div></div></section>');
  // 신살
