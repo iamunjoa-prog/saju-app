@@ -3,28 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>사주명식과 토정비결</title>
-<meta name="claude:search" content="생년월일과 태어난 시간을 넣으면 만세력으로 사주팔자 명식(년주·월주·일주·시주)을 계산해 십신, 지장간, 12운성, 신살, 오행 분포, 대운과 2027년 세운, 2027년 토정비결 괘와 월별 운세를 보여주는 명리학 웹앱입니다. 한지 바탕에 먹색 글씨와 붉은 인주 낙관을 쓴 전통 명식표 모양입니다. 사주 풀이, 만세력, 운세 계산기, 토정비결 보기와 비슷합니다.">
+<title>써니사주 Sunny Saju · 사주명식과 2027 토정비결</title>
+<meta name="claude:search" content="생년월일과 태어난 시간을 넣으면 만세력으로 사주팔자 명식(년주·월주·일주·시주)을 계산해 십신, 지장간, 12운성, 신살, 오행 분포, 대운과 2027년 세운, 2027년 토정비결 괘와 월별 운세를 보여주는 명리학 웹앱 써니사주(Sunny Saju)입니다. 밝은 무채색 바탕에 레몬색 버튼과 로고를 쓴 가볍고 깔끔한 모양입니다. 사주 풀이, 만세력, 운세 계산기, 토정비결 보기와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday-occasion: 차분하고 격식 있는 명리 상담지, 먹과 인주
-   IDEA 붓으로 쓴 사주 명식표와 토정비결 책장, 한지 위 낙관
+/* VOICE everyday-occasion: 가볍게 자주 여는 밝은 운세 앱, 처음 보는 사람도 읽히는 쉬운 우리말
+   IDEA 써니사주(Sunny Saju) — 무채색 바탕 위 레몬 하나를 키컬러로
    PICTURE 네 기둥(시·일·월·년) 명식판: 큰 한자, 오행 색, 십신·지장간·운성·신살 줄
-   COLOUR 한지 #F5F0E6, 먹 #1C1C1C, 회먹 #4A4A4A, 인주 #B5332E, 오행 오방색 보조
-   TYPE Noto Serif KR 900 (한자·제목) + Noto Sans KR (본문)
+   COLOUR 무채색 바탕 --bg·카드 --paper, 차콜 글씨 --ink·보조 --sub, 레몬 --key 는 주 버튼·로고·현재 메뉴 바탕에만
+          (흰 바탕 대비가 1.3:1이라 글씨·선·초점 표시로 쓰지 않음, 위 글씨는 --on-key 차콜), 주의 --warn, 오행 --w0~--w4 보조
+   TYPE IBM Plex Sans KR 500(제목·버튼)·400(본문) + Noto Serif KR 500~600 (한자만 — .han, Plex에 없는 한자가 섞여 보이지 않게)
    LAYOUT 위: 제목+입력 한 줄 패널 / 명식판 넓게 + 옆 요약 / 아래 띠: 성향, 신살, 대운·세운, 토정비결. 폰: 제목, 입력, 명식판 순 */
-:root{color-scheme:light dark;--bg:light-dark(#F5F0E6,#15130f);--paper:light-dark(#fbf8f1,#1d1a15);--ink:light-dark(#1C1C1C,#efe9dc);--sub:light-dark(#4A4A4A,#b8b1a3);--line:light-dark(#d8ceba,#3a342b);--seal:light-dark(#B5332E,#e2625b);--w0:light-dark(#2f7a46,#7cc293);--w1:light-dark(#c0392b,#ef7a6c);--w2:light-dark(#a07a2c,#d8b263);--w3:light-dark(#6f7580,#b9c0cc);--w4:light-dark(#1f3c66,#86a8db)}
+:root{color-scheme:light dark;--bg:light-dark(#F6F6F4,#1B1B1E);--paper:light-dark(#FFFFFF,#252528);--ink:light-dark(#2E2E33,#EDEDEF);--sub:light-dark(#6E6E75,#A5A5AD);--line:light-dark(#EEEEEB,#34343A);--key:#FFE45C;--on-key:#2E2E33;--deep:light-dark(#46464D,#3A3A40);--on-deep:#FFFFFF;--on-deep-sub:light-dark(#D2D2D6,#C4C4CA);--chip:light-dark(#F2F2EF,#2E2E33);--tab:light-dark(#ECECE9,#2A2A2E);--key-soft:light-dark(#FFF8D6,#3A3418);--key-ink:light-dark(#7D6A00,#FFE45C);--warn:light-dark(#B5332E,#e2625b);--shadow:0 1px 2px rgba(46,46,51,.04),0 2px 8px rgba(46,46,51,.04);--w0:light-dark(#2f7a46,#7cc293);--w1:light-dark(#c0392b,#ef7a6c);--w2:light-dark(#a07a2c,#d8b263);--w3:light-dark(#6f7580,#b9c0cc);--w4:light-dark(#1f3c66,#86a8db)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 그림자는 light-dark()로 못 나누므로 따로. 다크에선 그림자 대신 테두리로 구분한다 */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--shadow:none}}:root[data-theme=dark]{--shadow:none}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.han{font-family:"Noto Serif KR",serif}
-h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-h2{font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
-h3{font-size:19px;margin:0 0 6px}
+/* Plex KR에는 간지 한자 일부(庚·辰 등)가 없다. 빠진 글자가 시스템 고딕으로 떨어져 한 낱말 안에서 글꼴이 섞이지 않도록
+   두 번째 글꼴을 Noto Serif KR로 두고, 결과 화면 본문 속 한자는 app.js에서 .han 으로 감싼다 */
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Noto Serif KR",system-ui,sans-serif;letter-spacing:-.01em;overflow-x:clip}
+.han{font-family:"Noto Serif KR",serif;letter-spacing:0}
+/* Plex는 500까지만 불러오므로 굵게(700)를 500으로 — 가짜 굵게가 생기지 않게 */
+b,strong,th{font-weight:500}
+h1{font-size:clamp(30px,4.4vw,46px);font-weight:500;line-height:1.1;letter-spacing:-.03em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);font-weight:500;line-height:1.15;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:19px;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.logo{flex:none;display:grid;place-items:center;width:clamp(28px,3.4vw,40px);aspect-ratio:1;border-radius:8px;background:var(--key);color:var(--on-key);font-size:clamp(17px,2vw,24px);letter-spacing:0;box-shadow:var(--shadow)}
+.brand small{font-size:clamp(13px,.42em,19px);font-weight:400;color:var(--sub);letter-spacing:0;align-self:flex-end;padding-bottom:.2em}
 p{margin:0 0 10px;max-width:68ch}
 .band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
@@ -35,51 +45,68 @@ p{margin:0 0 10px;max-width:68ch}
 .fld{display:grid;gap:4px}
 .fld label,.lab{font-size:13px;color:var(--sub)}
 select,input[type=number],input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;height:44px;padding:0 8px;width:100%}
-select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
+select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .date{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px}
 .time{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
-.chk input{width:20px;height:20px;accent-color:var(--seal)}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
 .wide2{grid-column:span 2}
-.btn{font:inherit;font-weight:700;height:44px;border:0;border-radius:4px;background:var(--seal);color:#fff;cursor:pointer;padding:0 18px}
-.btn:hover{filter:brightness(1.08)}
-.err{color:var(--seal);font-weight:700;margin:10px 0 0}
+/* 레몬은 바탕과 경계 대비가 낮아 눌리는 곳이 흐려 보이므로 그림자를 함께 */
+.btn{font:inherit;font-weight:500;height:44px;border:0;border-radius:4px;background:var(--key);color:var(--on-key);box-shadow:var(--shadow);cursor:pointer;padding:0 18px}
+.btn:hover{filter:brightness(.96)}
+.err{color:var(--warn);font-weight:500;margin:10px 0 0}
 .note{font-size:13px;color:var(--sub)}
+.tip{grid-column:1/-1;font-size:14px;color:var(--sub);border-top:1px dashed var(--line);padding-top:6px}
+.tip summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center}
+.tip p,.tip ul{max-width:80ch;margin:0 0 8px}
+.tip ul{padding-left:1.2em}
+.tip li{margin-bottom:6px}
+.tip b{color:var(--ink);font-weight:500}
 .saved{padding:14px 16px;margin-top:12px}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
-.btn.ghost{background:transparent;color:var(--seal);border:1px solid var(--seal)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink);box-shadow:none}
 .slist{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .slist:empty{display:none}
 .slist li{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 .slist button{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;min-height:44px;padding:4px 10px;text-align:left}
 .slist .sl small{display:block;font-size:12.5px;color:var(--sub);line-height:1.3}
-.slist .sl b{font-weight:700;line-height:1.3}
-.slist li.on{border-color:var(--seal)}
+.slist .sl b{font-weight:500;line-height:1.3}
+.slist li.on{border-color:var(--ink)}
 .slist .sx{color:var(--sub);border-left:1px solid var(--line);padding:0 12px;font-size:18px}
 @media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.srow input{grid-column:1/-1}}
-.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg)}
-.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:8px 12px;border-radius:4px}
-.nav a:hover{background:var(--paper)}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:6px max(5vw,16px,calc((100% - 1240px)/2));border-block:1px solid var(--line);background:var(--bg)}
+.nav::-webkit-scrollbar{display:none}
+.nav a{flex:none;position:relative;color:var(--sub);text-decoration:none;font-size:16px;padding:10px 16px;border-radius:4px;transition:color .15s,background .15s}
+.nav a:hover{background:var(--paper);color:var(--ink)}
+/* 현재 구역: 레몬은 글씨·밑줄로 쓰면 안 보이므로 바탕으로 깔고 글씨는 차콜·500. 색만으로 구분하지 않게 aria-current 도 함께 붙는다(app.js) */
+.nav a.on{background:var(--key);color:var(--on-key);font-weight:500}
+.nav a.on:hover{background:var(--key)}
+@media(min-width:900px){.nav a:first-child{margin-left:auto}.nav a:last-child{margin-right:auto}}
+@media(max-width:600px){.nav a{font-size:15px;padding:10px 12px}}
 @media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
 .hero{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:stretch}
 .board{position:relative;padding:18px 18px 14px}
-.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--sub);margin-bottom:12px;padding-right:58px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--sub);margin-bottom:12px}
 .meta b{color:var(--ink);font-weight:500}
-.seal{position:absolute;top:14px;right:14px;width:46px;height:46px}
 .grid4{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
 .grid4>div{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center;font-size:14px}
 .grid4 .rh{text-align:left;color:var(--sub);font-size:13px;padding-right:8px;white-space:nowrap;display:flex;align-items:center}
-.grid4 .ch{font-weight:700}
+.grid4 .ch{font-weight:500;line-height:1.3}
+.grid4 small{display:block;font-size:11.5px;font-weight:400;color:var(--sub);line-height:1.3}
+.grid4 .rh{flex-direction:column;align-items:flex-start;justify-content:center;line-height:1.3}
+.tgc{line-height:1.3}
+.howto{margin:12px 0 0;line-height:1.6;max-width:none}
+.howto b{color:var(--ink);margin-right:4px}
 .cell{display:grid;place-items:center;padding:8px 0!important}
-.gl{font-family:"Noto Serif KR",serif;font-weight:900;font-size:clamp(40px,7vw,68px);line-height:1;color:var(--c)}
+.gl{font-family:"Noto Serif KR",serif;font-weight:600;font-size:clamp(40px,7vw,68px);line-height:1;color:var(--c)}
 .gk{font-size:13px;color:var(--sub);margin-top:4px}
 .cbg{background:color-mix(in srgb,var(--c) 11%,transparent)}
-.day .gl{text-decoration:underline 3px var(--seal);text-underline-offset:8px}
-.tag{display:inline-block;font-size:12.5px;line-height:1.3;padding:2px 6px;border-radius:3px;background:color-mix(in srgb,var(--seal) 12%,transparent);color:var(--seal);margin:2px 1px;white-space:nowrap}
+.day .gl{text-decoration:underline 3px var(--ink);text-underline-offset:8px}
+.tag{display:inline-block;font-size:12.5px;line-height:1.3;padding:2px 6px;border-radius:3px;background:var(--chip);color:var(--ink);margin:2px 1px;white-space:nowrap}
 .hid{font-family:"Noto Serif KR",serif;font-size:15px;letter-spacing:.05em}
 .side{display:grid;gap:14px;align-content:start}
 .side .panel{padding:16px}
-.big{font-family:"Noto Serif KR",serif;font-weight:900;font-size:44px;line-height:1;color:var(--c)}
+.big{font-family:"Noto Serif KR",serif;font-weight:600;font-size:44px;line-height:1;color:var(--c)}
 .elrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.6em;gap:8px;align-items:center;margin:6px 0;font-size:14px}
 .bar{height:14px;background:color-mix(in srgb,var(--line) 60%,transparent);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--c)}
@@ -87,21 +114,20 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 28px}
 .card{padding:16px}
 .ssl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.ssl .card h3 span{font-size:13px;color:var(--sub);font-family:"Noto Sans KR",sans-serif;font-weight:400;margin-left:6px}
+.ssl .card h3 span{font-size:13px;color:var(--sub);font-weight:400;margin-left:6px}
 .alt{background:var(--paper);border-block:1px solid var(--line)}
 .dy{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
 .dy .d{flex:0 0 92px;scroll-snap-align:start;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
-.dy .d.now{border:2px solid var(--seal)}
-.dy .gl2{font-family:"Noto Serif KR",serif;font-weight:900;font-size:30px;line-height:1.15;display:block}
+.dy .d.now{border:2px solid var(--ink)}
+.dy .gl2{font-family:"Noto Serif KR",serif;font-weight:600;font-size:30px;line-height:1.15;display:block}
 .dy small{display:block;font-size:13px;color:var(--sub)}
 .yr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:22px;padding:18px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:14px}
 .mo{padding:12px 14px;border-left:4px solid var(--g);background:var(--bg);border-radius:0 4px 4px 0}
-.mo b{font-family:"Noto Serif KR",serif}
-.mo .gd{float:right;font-size:13px;font-weight:700;color:var(--g)}
+.mo .gd{float:right;font-size:13px;font-weight:500;color:var(--g)}
 .tj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,3vw,36px);align-items:start}
 .gua{display:flex;gap:10px;margin:6px 0 14px}
-.gua span{width:72px;height:84px;display:grid;place-items:center;border:2px solid var(--seal);color:var(--seal);font-family:"Noto Serif KR",serif;font-weight:900;font-size:44px;border-radius:4px}
+.gua span{width:72px;height:84px;display:grid;place-items:center;border:2px solid var(--ink);color:var(--ink);font-family:"Noto Serif KR",serif;font-weight:600;font-size:44px;border-radius:4px}
 .calc{width:100%;border-collapse:collapse;font-size:14px}
 .calc td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 .calc td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -112,8 +138,8 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .clab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;font-size:12.5px;text-align:center;color:var(--sub)}
 .dom{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
 .dom div{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;font-size:15px}
-.dom b{display:block;font-family:"Noto Serif KR",serif;margin-bottom:2px}
-.dc .gd,.card h3 .gd{float:right;font:700 13px "Noto Sans KR",sans-serif;color:var(--g);border:1px solid var(--g);padding:1px 8px;border-radius:3px;margin-left:8px}
+.dom b{display:block;margin-bottom:2px}
+.dc .gd,.card h3 .gd{float:right;font-size:13px;font-weight:500;color:var(--g);border:1px solid var(--g);padding:1px 8px;border-radius:3px;margin-left:8px}
 .ssl .card p{font-size:15px;margin:0 0 6px}
 .kv{width:100%;border-collapse:collapse;font-size:14.5px}
 .kv th{text-align:left;color:var(--sub);font-weight:500;width:4.5em;padding:5px 0;vertical-align:top;border-bottom:1px solid var(--line)}
@@ -125,10 +151,12 @@ select:focus-visible,input:focus-visible,button:focus-visible,a:focus-visible{ou
 .dt{width:100%;border-collapse:collapse;font-size:14.5px}
 .dt th{text-align:left;font-size:13px;color:var(--sub);font-weight:500;border-bottom:1px solid var(--line);padding:6px}
 .dt td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
-.dt tr.now td{background:color-mix(in srgb,var(--seal) 8%,transparent)}
+.dt tr.now td{background:var(--key-soft)}
 input[type=number]{-moz-appearance:textfield}
 footer{color:var(--sub);font-size:13px}
 footer p{max-width:90ch}
+/* 13px 이하 작은 글씨는 음수 자간을 쓰지 않는다(글자가 붙어 읽기 어려움) */
+.note,.lab,.fld label,.gk,.tag,.grid4 small,.grid4 .rh,.slist .sl small,.dy small,.clab,.dt th,.mo .gd,.dc .gd,.card h3 .gd,.ssl .card h3 span,footer{letter-spacing:0}
 @media(max-width:860px){.hero,.tj{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.wide2{grid-column:auto}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .full{grid-column:1/-1}.grid4 .rh{font-size:12px;padding-right:4px}.tag{font-size:12px;padding:1px 4px}.board{padding:14px 10px}.yr{grid-template-columns:minmax(0,1fr)}.clab{font-size:11px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--sub);font-size:13px;flex:none}}
@@ -138,7 +166,7 @@ footer p{max-width:90ch}
 </head>
 <body>
 <header class="band top"><div class="wrap">
-<h1>사주명식과 2027 토정비결</h1>
+<h1 class="brand"><span class="logo" aria-hidden="true">S</span><span>써니사주</span><small lang="en">Sunny Saju</small></h1>
 <p class="lede">생년월일과 태어난 시각을 넣으면 만세력(절기 기준)으로 네 기둥을 세우고, 타고난 성향과 대운, 2027년 정미년의 세운과 토정비결을 풀어 드립니다.</p>
 <form id="f" class="panel form" autocomplete="off">
 <div class="fld"><label for="sex">성별</label><select id="sex"><option value="M">남</option><option value="F">여</option></select></div>
@@ -151,6 +179,16 @@ footer p{max-width:90ch}
 <div class="fld wide2 full" id="customRow" hidden><span class="lab">해외·직접 입력: 경도(동경 +, 서경 −)와 출생지 표준시 UTC 오프셋</span><div class="time"><input type="number" id="clon" step="0.01" aria-label="경도"><input type="number" id="ctz" step="0.5" aria-label="UTC 오프셋"></div></div>
 <label class="chk full"><input type="checkbox" id="corr" checked>지역 경도 보정(진태양시)</label>
 <button class="btn full" type="submit">사주 보기</button>
+<details class="tip">
+<summary>다른 만세력과 시주가 다르게 나오나요?</summary>
+<p>시주는 <b>2시간마다</b> 바뀝니다(23~1시 자시, 1~3시 축시, 3~5시 인시 …). 태어난 시각이 이 경계에 가까우면 만세력마다 시주가 한 칸씩 다르게 나올 수 있습니다. 이유는 대개 아래 두 가지입니다.</p>
+<ul>
+<li><b>지역 경도 보정</b> — 우리 시계(한국 표준시)는 동경 135°(일본 쪽) 기준이라, 서울에서는 해가 시계보다 <b>약 32분 늦게</b> 하늘 한가운데에 옵니다. 보정을 켜면 이 차이를 빼고 시를 정합니다.<br>예) 서울 13시 20분 출생 → 보정 시각 12시 48분 → <b>오시</b>. 보정을 끄면 <b>미시</b>.</li>
+<li><b>서머타임</b> — 1948~1960년, 1987~1988년 여름에는 시계를 1시간 앞당겨 썼습니다. 이 기간에 태어났다면 1시간을 빼고 계산합니다.</li>
+</ul>
+<p>다른 만세력과 맞춰 보려면 <b>‘지역 경도 보정’을 끄고</b> 다시 보세요. 어느 쪽이 맞다고 정해진 것은 없고, 보는 사람(학파)마다 다릅니다. 결과 화면 위쪽에 실제로 계산에 쓴 보정 시각이 나옵니다.</p>
+<p><b>‘술시’처럼 시만 알고 있다면</b> ‘태어난 시각’에서 <b>시진으로 고르기</b>를 쓰세요. 이때는 경도 보정·서머타임과 상관없이 고른 시가 그대로 시주가 됩니다. 밤 11시~자정 사이에 태어났다면 ‘자시 · 23~24시’를 고르세요.</p>
+</details>
 </form>
 <p class="err" id="err" hidden></p>
 <div class="panel saved"><div class="srow"><input type="text" id="sname" maxlength="20" placeholder="이름 (예: 나, 엄마)" aria-label="저장할 이름"><button type="button" class="btn" id="sbtn">결과 저장</button><button type="button" class="btn ghost" id="slink">링크 복사</button></div>

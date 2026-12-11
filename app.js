@@ -32,7 +32,7 @@ const TRI=[null,['건(乾)','하늘','하늘이 열리듯 기운이 굳세고 �
 ['곤(坤)','땅','땅이 만물을 품듯 받아들이고 기르는 해입니다. 앞장서기보다 돕고 따를 때 복이 오고, 꾸준한 노력이 큰 수확으로 돌아옵니다. 남의 짐까지 떠안지 않도록 선을 지키세요.',['일과 명예','보좌와 협력, 살림을 맡는 자리에서 인정받습니다.'],['재물','작게 꾸준히 쌓여 연말에 넉넉해집니다.'],['관계','어머니·여성 인연과 동네 이웃의 덕이 있습니다.'],['건강','소화기와 체중 관리, 규칙적인 식사가 중요합니다.']]];
 const MIDT=[null,['봄(1–3월)','한 해의 기운이 정월부터 일찍 오릅니다. 새해 초에 세운 계획을 빠르게 실행할수록 좋습니다.'],['여름(4–6월)','늦봄부터 여름 사이에 기회가 몰립니다. 초봄에는 준비하고 여름에 힘을 쓰세요.'],['가을(7–9월)','가을에 결실이 맺히는 흐름입니다. 상반기의 더딤에 조급해하지 마세요.'],['겨울(10–12월)','연말로 갈수록 운이 살아납니다. 연초에는 기초를 다지고 하반기에 승부하세요.'],['상반기','상반기에 운이 고르게 좋고 하반기엔 숨을 고릅니다. 중요한 일은 6월 전에 마무리하세요.'],['하반기','하반기에 운이 차오릅니다. 7월 이후에 큰 결정을 내리는 편이 유리합니다.']];
 const LOWT=[null,'끝이 좋은 괘입니다. 한 해를 마무리할 때 얻는 것이 처음보다 많아집니다.','고르게 흘러가는 괘입니다. 큰 굴곡 없이 노력한 만큼 거두는 한 해입니다.','마무리를 신중히 해야 하는 괘입니다. 연말에는 벌이기보다 지키는 쪽을 택하세요.'];
-const GRADE=[['길','var(--w0)',['순풍에 돛을 단 듯 일이 매끄럽게 풀립니다.','바라던 소식이 들려오고 사람의 도움이 따릅니다.','움직이는 만큼 성과가 나니 미뤄 둔 일을 시작하세요.']],['평','var(--w2)',['큰 굴곡 없이 평탄하니 하던 일을 다지기 좋습니다.','얻는 것과 나가는 것이 비슷하니 계획대로 움직이세요.','조용히 실속을 챙기면 다음 달에 힘이 됩니다.']],['주의','var(--seal)',['막히는 일이 있어도 서두르지 말고 한발 물러서세요.','말과 돈거래에서 오해가 생기기 쉬우니 문서를 분명히.','몸이 지치기 쉬우니 무리한 약속을 줄이세요.']]];
+const GRADE=[['길','var(--w0)',['순풍에 돛을 단 듯 일이 매끄럽게 풀립니다.','바라던 소식이 들려오고 사람의 도움이 따릅니다.','움직이는 만큼 성과가 나니 미뤄 둔 일을 시작하세요.']],['평','var(--w2)',['큰 굴곡 없이 평탄하니 하던 일을 다지기 좋습니다.','얻는 것과 나가는 것이 비슷하니 계획대로 움직이세요.','조용히 실속을 챙기면 다음 달에 힘이 됩니다.']],['주의','var(--warn)',['막히는 일이 있어도 서두르지 말고 한발 물러서세요.','말과 돈거래에서 오해가 생기기 쉬우니 문서를 분명히.','몸이 지치기 쉬우니 무리한 약속을 줄이세요.']]];
 const BAL=[0,1,1,0.5,0,0.5,-1,-0.5,0];
 const TGS={'비견':0,'겁재':-0.8,'식신':1,'상관':-0.3,'편재':0.6,'정재':1,'편관':-0.8,'정관':0.8,'편인':-0.2,'정인':0.9};
 const GJOB=['독립·자영업, 영업, 스포츠, 협업형 일','전문 기술, 교육, 예술, 서비스, 콘텐츠','사업, 금융, 영업, 유통, 투자','공직, 대기업, 관리직, 법·행정','교육, 연구, 자격 전문직, 상담, 문서'];
@@ -42,11 +42,18 @@ const PL=[];TX.PLACES.forEach(([g,cs])=>cs.forEach(c=>PL.push({g,n:c[0],lat:c[1]
 const WK='일월화수목금토';
 // form setup
 const opt=(v,t,sel)=>'<option value="'+v+'"'+(sel?' selected':'')+'>'+t+'</option>';
+// 시진: 0~11은 자시~해시, 12는 자정 전(23~24시) 자시. 시각은 경도 보정한 태양 시각 기준이다.
+const SJN=['자시','축시','인시','묘시','진시','사시','오시','미시','신시','유시','술시','해시'];
+const sjName=i=>SJN[i%12]+' '+'子丑寅卯辰巳午未申酉戌亥'[i%12]+'時';
+const sjLabel=i=>sjName(i)+' · '+(i===0?'0~1시 (자정 지나서)':i===12?'23~24시 (자정 전)':pad(i*2-1)+'~'+pad(i*2+1)+'시');
+const isSJ=hv=>String(hv).charAt(0)==='j';
+const hhTxt=v=>v.hh==='x'?'시각 모름':isSJ(v.hh)?sjName(+v.hh.slice(1)):pad(v.hh)+':'+pad(v.mi);
 const plOpts=()=>TX.PLACES.map(([g,cs])=>'<optgroup label="'+g+'">'+cs.map(c=>opt(PL.findIndex(p=>p.n===c[0]),c[0])).join('')+'</optgroup>').join('');
 let h='';for(let y=1900;y<=2099;y++)h+=opt(y,y+'년');$('y').innerHTML=h;
 h='';for(let m=1;m<=12;m++)h+=opt(m,m+'월');$('m').innerHTML=h;
 h='';for(let d=1;d<=31;d++)h+=opt(d,d+'일');$('d').innerHTML=h;
-h=opt('x','시각 모름');for(let i=0;i<24;i++)h+=opt(i,pad(i)+'시');$('hh').innerHTML=h;
+h=opt('x','시각 모름')+'<optgroup label="시각으로 고르기">';for(let i=0;i<24;i++)h+=opt(i,pad(i)+'시');
+h+='</optgroup><optgroup label="시진으로 고르기 (○○시만 알 때)">';for(let i=0;i<13;i++)h+=opt('j'+i,sjLabel(i));$('hh').innerHTML=h+'</optgroup>';
 h='';for(let i=0;i<60;i++)h+=opt(i,pad(i)+'분');$('mi').innerHTML=h;
 $('place').innerHTML=plOpts()+'<optgroup label="그 밖">'+opt('custom','해외·직접 입력')+'</optgroup>';
 const DL=[];TX.DIST.forEach(([c,ds])=>ds.forEach(d=>DL.push({g:c,city:c,n:c+' '+d[0],s:d[0],lat:d[1],lon:d[2]})));
@@ -62,13 +69,13 @@ const read=()=>{const o={};IDS.forEach(k=>o[k]=$(k).value);o.corr=$('corr').chec
 const J=(e,k)=>{const b=e===0||e===3;return{이가:b?'이':'가',은는:b?'은':'는',을를:b?'을':'를'}[k]};
 const gz=q=>ST[q.s]+BR[q.b],gzk=q=>STK[q.s]+BRK[q.b];
 function run(save){
- const v=read();$('mi').disabled=v.hh==='x';$('customRow').hidden=v.place!=='custom';
+ const v=read();$('mi').disabled=v.hh==='x'||isSJ(v.hh);$('customRow').hidden=v.place!=='custom';
  const cust=v.place==='custom',lon=cust?+v.clon:PL[+v.place].lon;
  if(cust&&(!isFinite(lon)||lon<-180||lon>180||!isFinite(+v.ctz))){$('err').textContent='경도는 -180~180, UTC 오프셋은 숫자로 넣어 주세요.';$('err').hidden=false;return}
- const p={sex:v.sex,cal:v.cal,y:+v.y,m:+v.m,d:+v.d,hh:v.hh==='x'?null:+v.hh,mi:+v.mi,lon,corr:v.corr,zi:v.zi,tz:cust?+v.ctz:null};
+ const p={sex:v.sex,cal:v.cal,y:+v.y,m:+v.m,d:+v.d,hh:v.hh==='x'||isSJ(v.hh)?null:+v.hh,sj:isSJ(v.hh)?+v.hh.slice(1):null,mi:+v.mi,lon,corr:v.corr,zi:v.zi,tz:cust?+v.ctz:null};
  let r;try{r=E.compute(p);$('err').hidden=true}catch(e){$('err').textContent=e.message;$('err').hidden=false;return}
  if(save){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}$('sample').hidden=true}
- $('out').innerHTML=render(r,v);
+ $('out').innerHTML=render(r,v);hanWrap($('out'));
 }
 // 원국 관계
 function relations(P){
@@ -95,6 +102,15 @@ function domScore(gods,sex){return TX.DOMAINS.map((_,i)=>{let s=gods.reduce((a,[
 const gradeI=s=>s>=0.8?0:s>=-0.2?1:2;
 const chip=(gi)=>'<span class="gd" style="--g:'+TX.GRADE3[gi][1]+'">'+TX.GRADE3[gi][0]+'</span>';
 function elCard(e,role){const x=TX.EL[e];return'<div class="panel card elc" style="--c:'+cv(e)+'"><h3><span class="han" style="color:var(--c);font-size:30px">'+x.h+'</span> '+x.n+' · '+role+'</h3><table class="kv"><tr><th>색</th><td>'+x.col+'</td></tr><tr><th>방향</th><td>'+x.dir+'</td></tr><tr><th>숫자</th><td>'+x.num+'</td></tr><tr><th>계절</th><td>'+x.sea+'</td></tr><tr><th>음식</th><td>'+x.food+'</td></tr><tr><th>생활</th><td>'+x.act+'</td></tr><tr><th>소품</th><td>'+x.item+'</td></tr><tr><th>맞는 일</th><td>'+x.job+'</td></tr></table></div>'}
+// 명식표를 처음 보는 사람도 읽을 수 있게 붙이는 짧은 뜻풀이
+const TGMEAN={비견:'나와 같은 동료',겁재:'경쟁하는 동료',식신:'재능·먹을 복',상관:'말솜씨·끼',편재:'큰돈·사업',정재:'꾸준한 돈',편관:'도전·압박',정관:'직장·명예',편인:'특별한 재주',정인:'공부·어머니'};
+const UNSS={장생:'태어남',목욕:'설렘·변화',관대:'자라남',건록:'자리 잡음',제왕:'가장 셈',쇠:'무르익음',병:'힘 빠짐',사:'멈춤',묘:'저장',절:'끊김',태:'새로 생김',양:'키워짐'};
+const ANI=['쥐','소','범','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+const COLS=[['시주','태어난 시','말년·자녀'],['일주','태어난 날','나·배우자'],['월주','태어난 달','청년·부모'],['년주','태어난 해','어린 시절·조상']];
+const sub=(a,b)=>a+'<small>'+b+'</small>';
+// 본문 속 간지 한자를 .han 으로 감싼다. Plex KR에 庚·辰 같은 글자가 없어, 그냥 두면 丁(Plex)·未(대체 글꼴)처럼 한 낱말 안에서 글꼴이 섞여 보인다
+function hanWrap(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];let n;while(n=w.nextNode())if(/[\u3400-\u9fff]/.test(n.data)&&!n.parentElement.closest('.han,.gl,.gl2,.big,.hid,.gua,svg'))ns.push(n);
+ for(const t of ns){const f=document.createDocumentFragment();for(const s of t.data.split(/([\u3400-\u9fff]+)/))if(s){if(/^[\u3400-\u9fff]/.test(s)){const e=document.createElement('span');e.className='han';e.textContent=s;f.append(e)}else f.append(s)}t.replaceWith(f)}}
 function render(r,v){
  const P=r.P,ds=P.d.s,dE=SEL[ds],cols=[['시주',P.h],['일주',P.d],['월주',P.m],['년주',P.y]],sex=v.sex;
  const [sy,sm,sd]=r.solar,L=r.lun,cust=v.place==='custom',bp=cust?null:PL[+v.place],place=cust?'직접 입력(경도 '+v.clon+'°)':bp.n;
@@ -119,26 +135,28 @@ function render(r,v){
  const nonBi=x=>tgr(ds,x)!==0,cand=[...mh].reverse();let gs=cand.find(x=>stems.includes(x)&&nonBi(x));if(gs===undefined)gs=cand.find(nonBi);
  const mu=uns(ds,P.m.b);let gName,GK;if(gs===undefined||mu==='건록'||mu==='제왕'){gs=mh[mh.length-1];gName=tg(ds,gs);GK=mu==='제왕'?(ds%2===0?'양인격':'월겁격'):'건록격'}else{gName=tg(ds,gs);GK=gName==='편관'?'편관격':gName+'격'}
  const ss=r.ss.res,hasSS=n=>ss.some(a=>a.includes(n)),rels=relations(P);
- const timeTxt=r.known?pad(v.hh)+':'+pad(v.mi):'시각 모름';
- const effTxt=r.known?(r.p.corr?'보정 시각 '+pad(r.effT.h)+':'+pad(r.effT.mi)+' ('+place+' 경도 기준)':'경도 보정 없음'):'';
+ const timeTxt=hhTxt(v);
+ const effTxt=r.p.sj!=null?'시진으로 입력 · 경도 보정과 상관없이 고른 시진으로 계산':r.known?(r.p.corr?'보정 시각 '+pad(r.effT.h)+':'+pad(r.effT.mi)+' ('+place+' 경도 기준)':'경도 보정 없음'):'';
  const tzt=r.z.dst?' · 서머타임 1시간 제외':'';
  const prv=r.prevT,nxt=r.nextT,tName=l=>TERMS[Math.round(l/15)%24],fd=a=>a.y+'.'+a.m+'.'+a.d+' '+pad(a.h)+':'+pad(a.mi);
- const cellG=(ch,ko,e,day)=>'<div class="cell cbg'+(day?' day':'')+'" style="--c:'+cv(e)+'"><span class="gl han">'+ch+'</span><span class="gk">'+ko+' · '+ELK[e]+'</span></div>';
- let g='<div class="rh"></div>'+cols.map(c=>'<div class="ch">'+c[0]+'</div>').join('');
- g+='<div class="rh">십신</div>'+cols.map(([,q],i)=>'<div>'+(q?(i===1?'<b>일간(나)</b>':tg(ds,q.s)):'')+'</div>').join('');
- g+='<div class="rh">천간</div>'+cols.map(([,q],i)=>q?cellG(ST[q.s],STK[q.s],SEL[q.s],i===1):'<div class="cell"><span class="gk">시각 모름</span></div>').join('');
- g+='<div class="rh">지지</div>'+cols.map(([,q])=>q?cellG(BR[q.b],BRK[q.b],BEL[q.b]):'<div class="cell"><span class="gk">—</span></div>').join('');
- g+='<div class="rh">십신</div>'+cols.map(([,q])=>'<div>'+(q?tg(ds,HID[q.b][HID[q.b].length-1]):'')+'</div>').join('');
- g+='<div class="rh">지장간</div>'+cols.map(([,q])=>'<div class="hid">'+(q?HID[q.b].map(x=>ST[x]).join(' '):'')+'</div>').join('');
- g+='<div class="rh">12운성</div>'+cols.map(([,q])=>'<div>'+(q?uns(ds,q.b):'')+'</div>').join('');
+ const cellG=(ch,ko,e,day,ex)=>'<div class="cell cbg'+(day?' day':'')+'" style="--c:'+cv(e)+'"><span class="gl han">'+ch+'</span><span class="gk">'+ko+' · '+ELK[e]+(ex?' · '+ex:'')+'</span></div>';
+ const tgC=n=>'<div class="tgc">'+sub(n,TGMEAN[n])+'</div>';
+ let g='<div class="rh"></div>'+COLS.map(c=>'<div class="ch">'+c[0]+'<small>'+c[1]+'</small><small>'+c[2]+'</small></div>').join('');
+ g+='<div class="rh">'+sub('십신','나와의 관계')+'</div>'+cols.map(([,q],i)=>q?(i===1?'<div class="tgc"><b>일간</b><small>바로 나</small></div>':tgC(tg(ds,q.s))):'<div></div>').join('');
+ g+='<div class="rh">'+sub('천간','하늘 기운')+'</div>'+cols.map(([,q],i)=>q?cellG(ST[q.s],STK[q.s],SEL[q.s],i===1):'<div class="cell"><span class="gk">시각 모름</span></div>').join('');
+ g+='<div class="rh">'+sub('지지','땅 기운·띠')+'</div>'+cols.map(([,q])=>q?cellG(BR[q.b],BRK[q.b],BEL[q.b],false,ANI[q.b]):'<div class="cell"><span class="gk">—</span></div>').join('');
+ g+='<div class="rh">'+sub('십신','나와의 관계')+'</div>'+cols.map(([,q])=>q?tgC(tg(ds,HID[q.b][HID[q.b].length-1])):'<div></div>').join('');
+ g+='<div class="rh">'+sub('지장간','속에 숨은 글자')+'</div>'+cols.map(([,q])=>'<div class="hid">'+(q?HID[q.b].map(x=>ST[x]).join(' '):'')+'</div>').join('');
+ g+='<div class="rh">'+sub('12운성','기운의 세기')+'</div>'+cols.map(([,q])=>{if(!q)return'<div></div>';const u=uns(ds,q.b);return'<div class="tgc">'+sub(u,UNSS[u])+'</div>'}).join('');
  g+='<div class="rh">신살</div>'+cols.map((c,i)=>'<div>'+ss[i].map(n=>'<span class="tag">'+n+'</span>').join('')+'</div>').join('');
  const elBars=cnt.map((c,e)=>'<div class="elrow" style="--c:'+cv(e)+'"><span><b class="han" style="color:var(--c)">'+EL[e]+'</b> '+ELK[e]+'</span><div class="bar"><i style="width:'+(c/tot*100)+'%"></i></div><span class="num">'+c+'개</span></div>').join('');
  const yg=tg(ds,3),ybg=tg(ds,HID[7][2]);
  const out=[];
  out.push('<section class="band" id="myeongsik"><div class="wrap hero"><div class="panel board">'+
-  '<svg class="seal" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="2" width="42" height="42" rx="4" fill="none" stroke="var(--seal)" stroke-width="3"/><text x="23" y="32" text-anchor="middle" font-family="Noto Serif KR,serif" font-weight="900" font-size="24" fill="var(--seal)">命</text></svg>'+
-  '<div class="meta"><span>양력 <b>'+sy+'년 '+sm+'월 '+sd+'일 '+timeTxt+'</b></span><span>음력 <b>'+L.y+'년 '+(L.l?'윤':'')+L.m+'월 '+L.d+'일</b></span><span>'+(sex==='M'?'남':'여')+' · '+esc(place)+'</span>'+(effTxt?'<span>'+esc(effTxt)+tzt+'</span>':'')+'<span>절입 '+tName(prv.lon)+' '+fd(prv.at)+' → 다음 '+tName(nxt.lon)+' '+fd(nxt.at)+'</span>'+(r.near<2?'<span style="color:var(--seal)">절입 시각과 '+Math.round(r.near*60)+'분 차이라 월주·년주가 출생 시각 오차에 민감합니다.</span>':'')+'</div>'+
-  '<div class="grid4">'+g+'</div></div>'+
+  
+  '<div class="meta"><span>양력 <b>'+sy+'년 '+sm+'월 '+sd+'일 '+timeTxt+'</b></span><span>음력 <b>'+L.y+'년 '+(L.l?'윤':'')+L.m+'월 '+L.d+'일</b></span><span>'+(sex==='M'?'남':'여')+' · '+esc(place)+'</span>'+(effTxt?'<span>'+esc(effTxt)+tzt+'</span>':'')+'<span>절입 '+tName(prv.lon)+' '+fd(prv.at)+' → 다음 '+tName(nxt.lon)+' '+fd(nxt.at)+'</span>'+(r.near<2?'<span style="color:var(--warn)">절입 시각과 '+Math.round(r.near*60)+'분 차이라 월주·년주가 출생 시각 오차에 민감합니다.</span>':'')+'</div>'+
+  '<div class="grid4">'+g+'</div>'+
+  '<p class="note howto"><b>읽는 법</b> 오른쪽 년주에서 왼쪽 시주로, 태어난 해→달→날→시 순서입니다. 기둥마다 위 글자(천간)와 아래 글자(지지) 두 개씩, 모두 여덟 글자라 ‘팔자’라고 합니다. 밑줄 친 일간이 ‘나’이고, 나머지 글자는 나와 어떤 관계인지(십신)로 풉니다. 글자 색은 오행입니다 — 초록 목(나무), 빨강 화(불), 황토색 토(흙), 회색 금(쇠), 남색 수(물).</p></div>'+
   '<div class="side"><div class="panel"><div class="lab">일간 · 나를 뜻하는 글자</div><div style="display:flex;gap:14px;align-items:center;margin-top:6px"><span class="big" style="--c:'+cv(dE)+'">'+ST[ds]+'</span><div><h3>'+STK[ds]+ELK[dE]+' · '+DAY[ds][0]+'</h3><div class="note">일주 '+gz(P.d)+'('+gzk(P.d)+') · '+GK+' · '+lvl+'</div></div></div></div>'+
   '<div class="panel"><div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars+'<p class="note" style="margin:8px 0 0">채우면 좋은 기운: <b class="han" style="color:'+cv(yE)+'">'+EL[yE]+'</b>'+ELK[yE]+'(용신), <b class="han" style="color:'+cv(hE)+'">'+EL[hE]+'</b>'+ELK[hE]+'(희신)</p></div>'+
   '<div class="panel"><div class="lab">2027 정미년 한 줄</div><p style="margin:4px 0 0">세운 천간 丁은 나에게 <b>'+yg+'</b>, 토정비결 괘는 <b>'+r.tj.up+r.tj.mid+r.tj.low+'</b>('+TRI[r.tj.up][0]+')입니다.</p></div></div></div></section>');
@@ -233,7 +251,7 @@ function render(r,v){
  const dyH=r.dy.map(d=>'<div class="d'+(d===cur?' now':'')+'"><small>'+d.age+'세</small><span class="gl2" style="color:'+cv(SEL[d.s])+'">'+ST[d.s]+'</span><span class="gl2" style="color:'+cv(BEL[d.b])+'">'+BR[d.b]+'</span><small>'+tg(ds,d.s)+'</small><small>'+d.year+'~</small></div>').join('');
  const drow=r.dy.slice(0,9).map(d=>{const g1=tg(ds,d.s),g2=tg(ds,HID[d.b][HID[d.b].length-1]),sc=domScore([[g1,1],[g2,1]],sex);if(mod(d.b-dayB,12)===6){sc[7]-=0.8;sc[1]-=0.3}
   const idx=sc.map((s,i)=>[s,i]).sort((a,b)=>b[0]-a[0]),up=idx.slice(0,2).filter(x=>x[0]>0).map(x=>TX.DOMAINS[x[1]]),dn=idx[idx.length-1];
-  return'<tr'+(d===cur?' class="now"':'')+'><td><b>'+d.age+'~'+(d.age+9)+'세</b><br><span class="note">'+d.year+'~'+(d.year+9)+'</span></td><td><span class="han" style="font-size:20px">'+gz(d)+'</span> '+g1+'·'+g2+'</td><td>'+DTG[g1]+(mod(d.b-dayB,12)===6?' 일지와 충이라 이사·가정의 변동이 큽니다.':'')+'<br><span class="note">12운성 '+uns(ds,d.b)+' · '+TX.UNSM[uns(ds,d.b)]+'</span></td><td>'+(up.length?up.join(', ')+' 상승':'—')+(dn[0]<0?'<br><span style="color:var(--seal)">'+TX.DOMAINS[dn[1]]+' 주의</span>':'')+'</td></tr>'}).join('');
+  return'<tr'+(d===cur?' class="now"':'')+'><td><b>'+d.age+'~'+(d.age+9)+'세</b><br><span class="note">'+d.year+'~'+(d.year+9)+'</span></td><td><span class="han" style="font-size:20px">'+gz(d)+'</span> '+g1+'·'+g2+'</td><td>'+DTG[g1]+(mod(d.b-dayB,12)===6?' 일지와 충이라 이사·가정의 변동이 큽니다.':'')+'<br><span class="note">12운성 '+uns(ds,d.b)+' · '+TX.UNSM[uns(ds,d.b)]+'</span></td><td>'+(up.length?up.join(', ')+' 상승':'—')+(dn[0]<0?'<br><span style="color:var(--warn)">'+TX.DOMAINS[dn[1]]+' 주의</span>':'')+'</td></tr>'}).join('');
  out.push('<section class="band" id="luck"><div class="wrap"><h2>'+(cur?cur.age+'세부터 '+gz(cur)+' 대운을 지나고 있습니다':'아직 첫 대운이 시작되기 전입니다')+'</h2><p class="note">'+(r.fwd?'순행':'역행')+' 대운 · 대운수 '+r.su+' (생일에서 '+(r.fwd?'다음':'지난')+' 절입까지 '+r.days.toFixed(1)+'일 ÷ 3) · 나이는 만 나이 기준, 시작 연도는 근사값입니다.</p><div class="dy" tabindex="0" aria-label="대운 목록">'+dyH+'</div>'+
   '<div class="scroll" style="margin-top:16px"><table class="dt stack"><thead><tr><th>나이</th><th>대운</th><th>흐름</th><th>분야</th></tr></thead><tbody>'+drow+'</tbody></table></div></div></section>');
  // 2027 세운
@@ -268,7 +286,7 @@ function render(r,v){
   const gname=tg(ds,o.s);let ts=TGS[gname];const gr=tgr(ds,o.s);if(!strong&&(gr===0||gr===4))ts+=0.6;if(!strong&&gr>=1&&gr<=3)ts-=0.4;if(strong&&(gr===0||gr===4))ts-=0.4;if(strong&&gr>=1&&gr<=3)ts+=0.3;
   s+=ts;const ex=[];if(mod(o.b-dayB,12)===6){s-=1;ex.push('이사·이동수가 있는 달입니다.')}if(CY.includes(o.b)){s+=0.4;ex.push('귀인이 돕는 달입니다.')}
   if(o.b===[2,8,11,5][grpDay])ex.push('출장과 이동이 많은 달입니다.');if(o.b===[9,3,6,0][grpDay])ex.push('모임과 인연이 많은 달입니다.');return{...o,score:s,gname,ex}});
- const gradeOf=s=>s>=0.5?0:s>=-0.5?1:2,MG=[['길','var(--w0)',TX.MGOOD],['평','var(--w2)',TX.MMID],['주의','var(--seal)',TX.MBAD]];
+ const gradeOf=s=>s>=0.5?0:s>=-0.5?1:2,MG=[['길','var(--w0)',TX.MGOOD],['평','var(--w2)',TX.MMID],['주의','var(--warn)',TX.MBAD]];
  const mx=Math.max(2.5,...sc.map(o=>Math.abs(o.score)));
  const chart=sc.map(o=>{const gi=gradeOf(o.score),hgt=Math.abs(o.score)/mx*50;return'<div class="col" style="--g:'+MG[gi][1]+'" title="'+o.n+'월 '+MG[gi][0]+'"><i style="'+(o.score>=0?'bottom:50%':'top:50%')+';height:'+Math.max(2,hgt)+'%"></i></div>'}).join('');
  const best=sc.reduce((a,b)=>b.score>a.score?b:a),worst=sc.reduce((a,b)=>b.score<a.score?b:a);
@@ -289,7 +307,7 @@ const SK='saju-saved-v1';
 const loadS=()=>{try{const a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const storeS=a=>{try{localStorage.setItem(SK,JSON.stringify(a));return true}catch(e){return false}};
 const p2=n=>String(n).padStart(2,'0');
-const sumTxt=v=>(v.cal==='solar'?'':v.cal==='leap'?'음(윤) ':'음 ')+v.y+'.'+v.m+'.'+v.d+' '+(v.hh==='x'?'시각 모름':p2(v.hh)+':'+p2(v.mi))+' · '+(v.sex==='M'?'남':'여');
+const sumTxt=v=>(v.cal==='solar'?'':v.cal==='leap'?'음(윤) ':'음 ')+v.y+'.'+v.m+'.'+v.d+' '+hhTxt(v)+' · '+(v.sex==='M'?'남':'여');
 const same=(a,b)=>IDS.every(k=>String(a[k])===String(b[k]))&&(a.corr!==false)===(b.corr!==false);
 const smsg=t=>{$('smsg').textContent=t};
 function drawSaved(){
@@ -324,4 +342,13 @@ drawSaved();
 $('f').addEventListener('submit',e=>{e.preventDefault();run(true)});
 $('f').addEventListener('change',()=>run(true));
 run(false);
+// 메뉴에서 지금 보고 있는 구역을 표시한다. 구역은 run() 때마다 다시 그려지므로 매번 id로 찾는다.
+const navEl=document.querySelector('.nav'),navA=[...navEl.querySelectorAll('a')];let navCur=null,navTick=false;
+function spy(){navTick=false;const top=Math.max(navEl.getBoundingClientRect().bottom,0)+80;let cur=null;
+ for(const a of navA){const s=document.querySelector(a.getAttribute('href'));if(s&&s.getBoundingClientRect().top<=top)cur=a}
+ if(cur===navCur)return;navCur=cur;navA.forEach(a=>{a.classList.toggle('on',a===cur);if(a===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+ // 휴대폰에서 메뉴가 가로로 넘칠 때 현재 항목이 보이게 메뉴만 옆으로 민다(페이지는 움직이지 않음)
+ if(cur){const l=cur.offsetLeft-navEl.offsetLeft,w=navEl.clientWidth;if(l<navEl.scrollLeft||l+cur.offsetWidth>navEl.scrollLeft+w)navEl.scrollLeft=l-(w-cur.offsetWidth)/2}}
+addEventListener('scroll',()=>{if(!navTick){navTick=true;requestAnimationFrame(spy)}},{passive:true});
+addEventListener('resize',spy);spy();
 }

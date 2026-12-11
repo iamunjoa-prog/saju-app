@@ -77,7 +77,11 @@ function compute(p){
   if(!m)throw Error(p.y+'년에는 음력 '+(lp?'윤':'')+p.m+'월이 없습니다.'+(lp?' 평달로 바꿔 보세요.':''));
   if(p.d>m.e-m.s)throw Error(p.y+'년 음력 '+(lp?'윤':'')+p.m+'월은 '+(m.e-m.s)+'일까지입니다.');J=m.s+p.d-1}
  else{J=jdn(p.y,p.m,p.d);if(ymd(J)[1]!==p.m)throw Error(p.y+'년 '+p.m+'월에는 '+p.d+'일이 없습니다.')}
- const [sy,sm,sd]=ymd(J),lun=s2l(J),known=p.hh!==null,hh=known?p.hh:12,mi=known?p.mi:0,z=p.tz!=null?{base:p.tz,dst:0}:tz(sy,sm,sd);
+ const [sy,sm,sd]=ymd(J),lun=s2l(J),known=p.hh!==null||p.sj!=null,z=p.tz!=null?{base:p.tz,dst:0}:tz(sy,sm,sd);
+ // 시진(자시~해시)으로 고른 경우: 경도 보정·서머타임과 상관없이 고른 시진의 한가운데가 되도록 시계 시각을 거꾸로 구한다.
+ // 12는 자정 전 자시(23~24시). 시계 시각이 24를 넘거나 0보다 작아도 아래 utc 식에서 앞뒤 날로 자연스럽게 넘어간다.
+ const sjE=p.sj==null?null:p.sj===12?23.5:p.sj===0?0.5:p.sj*2;
+ const hh=sjE!==null?(p.corr?sjE-p.lon/15+z.base+z.dst:sjE+z.dst):known?p.hh:12,mi=sjE!==null||!known?0:p.mi;
  const utc=J-0.5+(hh+mi/60-z.base-z.dst)/24,eff=p.corr?utc+p.lon/15/24:utc+z.base/24;
  const t=eff+0.5,dj=Math.floor(t),h=(t-dj)*24,dt=dT(sy)/86400,lam=sunLon(utc+dt),sec=Math.floor(n360(lam-315)/30);
  const yy=(sm<=2&&sec>=10)?sy-1:sy,ys=mod(yy-4,10),yb=mod(yy-4,12),ms=mod((ys%5)*2+2+sec,10),mb=(sec+2)%12;
