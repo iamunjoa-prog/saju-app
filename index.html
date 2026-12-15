@@ -3,21 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>써니사주 Sunny Saju · 사주명식과 2027 토정비결</title>
-<meta name="claude:search" content="생년월일과 태어난 시간을 넣으면 만세력으로 사주팔자 명식(년주·월주·일주·시주)을 계산해 십신, 지장간, 12운성, 신살, 오행 분포, 대운과 2027년 세운, 2027년 토정비결 괘와 월별 운세를 보여주는 명리학 웹앱 써니사주(Sunny Saju)입니다. 밝은 무채색 바탕에 레몬색 버튼과 로고를 쓴 가볍고 깔끔한 모양입니다. 사주 풀이, 만세력, 운세 계산기, 토정비결 보기와 비슷합니다.">
+<title>타고나아 TAGONAA · 타고난 나, 더 나은 나</title>
+<!-- 카톡 등 링크 미리보기는 정적 파일 한 벌이라 앱 공통으로 둔다(사람마다 다른 미리보기는 서버가 필요) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="타고나아 TAGONAA — 나를 한 장으로">
+<meta property="og:description" content="타고난 나, 더 나은 나. 생년월일로 보는 나의 사주 카드.">
+<meta name="claude:search" content="생년월일과 태어난 시간을 넣으면 만세력으로 사주팔자 명식(년주·월주·일주·시주)을 계산해 십신, 지장간, 12운성, 신살, 오행 분포, 대운과 2027년 세운, 2027년 토정비결 괘와 월별 운세를 보여주는 명리학 웹앱 타고나아(TAGONAA)입니다. "타고난 나, 더 나은 나"를 내건 앱입니다. 밝은 무채색 바탕에 레몬색 버튼과 로고를 쓴 가볍고 깔끔한 모양입니다. 사주 풀이, 만세력, 운세 계산기, 토정비결 보기와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500&family=Noto+Serif+KR:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday-occasion: 가볍게 자주 여는 밝은 운세 앱, 처음 보는 사람도 읽히는 쉬운 우리말
-   IDEA 써니사주(Sunny Saju) — 무채색 바탕 위 레몬 하나를 키컬러로
+   IDEA 타고나아(TAGONAA) — 타고난 나, 더 나은 나. 무채색 바탕 위 레몬 하나를 키컬러로
    PICTURE 네 기둥(시·일·월·년) 명식판: 큰 한자, 오행 색, 십신·지장간·운성·신살 줄
    COLOUR 무채색 바탕 --bg·카드 --paper, 차콜 글씨 --ink·보조 --sub, 레몬 --key 는 주 버튼·로고·현재 메뉴 바탕에만
           (흰 바탕 대비가 1.3:1이라 글씨·선·초점 표시로 쓰지 않음, 위 글씨는 --on-key 차콜), 주의 --warn, 오행 --w0~--w4 보조
    TYPE IBM Plex Sans KR 500(제목·버튼)·400(본문) + Noto Serif KR 500~600 (한자만 — .han, Plex에 없는 한자가 섞여 보이지 않게)
    LAYOUT 허브(사람 탭·요약 카드·레몬 띠·궁금한 카드) → 상세(칩 줄·탭·펼침 항목). 화면은 주소 해시(#/money 등)로 나눈다.
           휴대폰은 아래 메뉴 4개, PC(900px~)는 같은 메뉴를 위 막대 가운데에. 1280px~ 상세는 왼쪽 세로 항목 목록 + 본문 두 단 */
-:root{color-scheme:light dark;--bg:light-dark(#F6F6F4,#1B1B1E);--paper:light-dark(#FFFFFF,#252528);--ink:light-dark(#2E2E33,#EDEDEF);--sub:light-dark(#6E6E75,#A5A5AD);--line:light-dark(#EEEEEB,#34343A);--key:#FFE45C;--on-key:#2E2E33;--deep:light-dark(#46464D,#3A3A40);--on-deep:#FFFFFF;--on-deep-sub:light-dark(#D2D2D6,#C4C4CA);--chip:light-dark(#F2F2EF,#2E2E33);--tab:light-dark(#ECECE9,#2A2A2E);--key-soft:light-dark(#FFF8D6,#3A3418);--key-ink:light-dark(#7D6A00,#FFE45C);--warn:light-dark(#B5332E,#e2625b);--shadow:0 1px 2px rgba(46,46,51,.04),0 2px 8px rgba(46,46,51,.04);--w0:light-dark(#2f7a46,#7cc293);--w1:light-dark(#c0392b,#ef7a6c);--w2:light-dark(#a07a2c,#d8b263);--w3:light-dark(#6f7580,#b9c0cc);--w4:light-dark(#1f3c66,#86a8db)}
+:root{color-scheme:light dark;--bg:light-dark(#F6F6F4,#1B1B1E);--paper:light-dark(#FFFFFF,#252528);--ink:light-dark(#2E2E33,#EDEDEF);--sub:light-dark(#6E6E75,#A5A5AD);--line:light-dark(#EEEEEB,#34343A);--key:#FFE45C;--on-key:#2E2E33;--deep:light-dark(#46464D,#3A3A40);--on-deep:#FFFFFF;--on-deep-sub:light-dark(#D2D2D6,#C4C4CA);--chip:light-dark(#F2F2EF,#2E2E33);--tab:light-dark(#ECECE9,#2A2A2E);--key-soft:light-dark(#FFF8D6,#3A3418);--key-ink:light-dark(#7D6A00,#FFE45C);--warn:light-dark(#B5332E,#e2625b);--shadow:0 1px 2px rgba(46,46,51,.04),0 2px 8px rgba(46,46,51,.04);--w0:light-dark(#2f7a46,#7cc293);--w1:light-dark(#c0392b,#ef7a6c);--w2:light-dark(#a07a2c,#d8b263);--w3:light-dark(#6f7580,#b9c0cc);--w4:light-dark(#1f3c66,#86a8db);
+ /* 나 요약 카드 이미지 전용 고정 색(canvas 는 light-dark()를 못 읽고, 이미지는 화면 모드와 상관없이 늘 밝게). 바탕 레몬, 오행은 라이트 값 */
+ --img-bg:#FFE45C;--img-ink:#2E2E33;--img-sub:#5B5640;--img-chip:#FFFFFF;--img-w0:#2f7a46;--img-w1:#c0392b;--img-w2:#a07a2c;--img-w3:#6f7580;--img-w4:#1f3c66}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* 그림자는 light-dark()로 못 나누므로 따로. 다크에선 그림자 대신 테두리로 구분한다 */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--shadow:none}}:root[data-theme=dark]{--shadow:none}
@@ -33,9 +39,10 @@ b,strong,th{font-weight:500}
 h1{font-size:clamp(30px,4.4vw,46px);font-weight:500;line-height:1.1;letter-spacing:-.03em;margin:0 0 6px;text-wrap:balance}
 h2{font-size:clamp(24px,3vw,32px);font-weight:500;line-height:1.15;letter-spacing:-.03em;margin:0 0 14px;text-wrap:balance}
 h3{font-size:19px;font-weight:500;letter-spacing:-.02em;margin:0 0 6px}
-.brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-size:18px;font-weight:500;letter-spacing:-.02em;min-height:44px;justify-self:start}
+.brand{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--ink);text-decoration:none;font-size:18px;font-weight:500;letter-spacing:-.02em;min-height:44px;justify-self:start}
 .logo{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--key);color:var(--on-key);font-size:16px;letter-spacing:0;box-shadow:var(--shadow)}
-.brand small{font-size:13px;font-weight:400;color:var(--sub);letter-spacing:0}
+.brand small{font-size:12px;font-weight:500;color:var(--sub);letter-spacing:.12em}
+.tagline{display:block;font-size:20px;font-weight:500;color:var(--ink);letter-spacing:-.02em;margin-bottom:4px}
 p{margin:0 0 10px;max-width:68ch}
 .band{padding-block:clamp(26px,4vw,52px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
@@ -85,8 +92,17 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 .ptabs .on{background:var(--key);color:var(--on-key)}
 .sum{display:grid;gap:12px;padding:18px;border-radius:16px;box-shadow:var(--shadow)}
 .dl{font-size:14px;color:var(--sub);margin:0;letter-spacing:0;max-width:none}
-.sh{display:flex;gap:12px;align-items:center;justify-content:space-between}
-.dsc{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--chip);color:var(--c);font-size:30px;font-weight:600}
+/* 요약 카드(이미지로 저장하는 카드): 읽는 줄 · 일주 큰 한자(글자마다 오행 색) · 제목 · 한 줄 · 키워드. 받은 화면(#/card)도 같은 조각 */
+.crd{font-size:14px;font-weight:500;color:var(--sub);margin:0;letter-spacing:0}
+.cbig{font-weight:600;font-size:64px;line-height:1;letter-spacing:.04em}
+#out .sum h1{font-size:22px;line-height:1.35;letter-spacing:-.03em}
+.cone{font-size:16px;line-height:1.55;color:var(--ink);margin:0}
+.ckw{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.ckw li{display:grid;place-items:center;height:28px;padding:0 12px;border-radius:999px;background:var(--tab);color:var(--ink);font-size:13px;font-weight:500;letter-spacing:0}
+.obtn{display:grid;place-items:center;width:100%;min-height:44px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:none;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.shint{margin:-6px 0 0}
+.rcv{max-width:480px;margin:0 auto;display:grid;gap:14px;align-content:start}
+.cfrom{font-size:14px;margin:0}
 .mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;color:var(--ink);text-decoration:none}
 .mc{display:grid;justify-items:center;padding:4px 0 8px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
 .mc.on{border-color:var(--ink)}
@@ -250,13 +266,13 @@ footer p{max-width:90ch}
 </head>
 <body>
 <header class="topbar"><div class="tbar">
-<a class="brand" href="#/" aria-label="써니사주 홈"><span class="logo" aria-hidden="true">S</span><span>써니사주</span><small lang="en">Sunny Saju</small></a>
+<a class="brand" href="#/" aria-label="타고나아 홈"><span class="logo" aria-hidden="true">타</span><span>타고나아</span><small lang="en">TAGONAA</small></a>
 <nav class="menu" aria-label="주 메뉴"><a href="#/" data-m="">홈</a><a href="#/2027" data-m="2027">2027 운세</a><a href="#/saved" data-m="saved">보관함</a><a href="#/people" data-m="people">사람</a></nav>
 </div></header>
 <main id="out"></main>
 <section id="vform" class="fview" hidden>
 <h1 id="fh" tabindex="-1">사람 추가</h1>
-<p class="lede" id="intro" hidden>생년월일과 태어난 시각을 넣으면 사주를 풀어 드려요. 입력한 내용은 이 브라우저에만 남아요.</p>
+<p class="lede" id="intro" hidden><b class="tagline">타고난 나, 더 나은 나.</b> 운명은 타고나지만, 삶은 만들어가는 것.<br>생년월일과 태어난 시각을 넣으면 사주를 풀어 드려요. 입력한 내용은 이 브라우저에만 남아요.</p>
 <form id="f" class="panel form" autocomplete="off">
 <div class="fld wide2 full"><label for="sname">이름</label><input type="text" id="sname" maxlength="20" placeholder="예: 나, 엄마, 첫째"></div>
 <div class="fld"><label for="sex">성별</label><select id="sex"><option value="M">남</option><option value="F">여</option></select></div>
@@ -291,8 +307,8 @@ footer p{max-width:90ch}
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
 <!-- 배포할 때마다 v 값을 바꾼다: GitHub Pages가 js를 10분 캐시해서, 새 index.html에 예전 app.js가 붙으면 화면이 깨진다 -->
-<script src="engine.js?v=20261215b"></script>
-<script src="texts.js?v=20261215b"></script>
-<script src="app.js?v=20261215b"></script>
+<script src="engine.js?v=20261215d"></script>
+<script src="texts.js?v=20261215d"></script>
+<script src="app.js?v=20261215d"></script>
 </body>
 </html>

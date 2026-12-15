@@ -78,6 +78,10 @@ function calcV(v){
 const cut1=t=>{const m=/^([\s\S]*?[.!?])\s+([\s\S]+)$/.exec(t);return m?[m[1],m[2]]:[t,'']};
 const itm=(t,arr,pre,post)=>{const [a,b]=cut1(arr[0]);return{t,s:a,b:(pre||'')+(b?'<p>'+b+'</p>':'')+arr.slice(1).map(x=>'<p>'+x+'</p>').join('')+(post||'')}};
 // 허브 제목 한 줄: [일간 그림말]처럼 [수식어] [가장 강한 십신 무리 별명] 사주예요
+// 공유 카드: 일주 번호(60갑자 순서 0~59, pidx)와 무리 번호(gc 최댓값 위치 0~4, 아이는 'c') 두 값만으로 카드 글을 다시 그린다.
+// 받은 화면(#/card/…)이 생년월일 없이 같은 카드를 그리는 근거라, 다른 값(신강약·용신 등)을 끌어오지 않는다
+const cardOf=(di,g)=>{const s=di%10,b=di%12,C=TX.CARD,kid=g==='c';return{di,g,s,b,read:STK[s]+BRK[b]+' 일주 · '+C.COL[s>>1]+' '+ANI[b],
+ title:kid?PIC[s]+'처럼 '+C.ADV[s]+' 자라는 아이예요':PIC[s]+'처럼 '+ADJ[s]+' '+NICK[g]+' 사주예요',one:(kid?C.KID:C.ONE)[s],kw:C.KW[s]}};
 const PIC=['큰 나무','덩굴','태양','등불','큰 산','논밭','바위','보석','바다','이슬'],ADJ=['곧은','유연한','밝은','따뜻한','듬직한','너그러운','단단한','섬세한','넓은','촉촉한'],NICK=['승부사','표현가','실속파','책임자','탐구자'];
 // 원국 관계
 function relations(P){
@@ -163,7 +167,9 @@ function render(r,v){
   '<div class="panel"><div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars+'<p class="note" style="margin:8px 0 0">채우면 좋은 기운: <b class="han" style="color:'+cv(yE)+'">'+EL[yE]+'</b>'+ELK[yE]+'(용신), <b class="han" style="color:'+cv(hE)+'">'+EL[hE]+'</b>'+ELK[hE]+'(희신)</p></div></div></div>';
  M.y1='세운 천간 丁은 나에게 <b>'+yg+'</b>, 토정비결 괘는 <b>'+r.tj.up+r.tj.mid+r.tj.low+'</b>('+TRI[r.tj.up][0]+')입니다.';
  M.elBars='<div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars;
- M.title=PIC[ds]+'처럼 '+ADJ[ds]+' '+NICK[gc.indexOf(Math.max(...gc))]+' 사주예요';
+ // 아이(양력 생년 2009년 이후 — 나이별 문서 결정 2-A)는 아이 제목·한 줄. 4단계에서 아이/어른 보기 되돌리기가 생기면 여기서 따른다
+ M.card=cardOf(pidx(P.d.s,P.d.b),sy>=2009?'c':gc.indexOf(Math.max(...gc)));
+ M.title=M.card.title;
  // 타고난 성향
  const maxE=cnt.indexOf(Math.max(...cnt)),lack=cnt.map((c,e)=>c===0?e:-1).filter(e=>e>=0);
  const gmax=Math.max(...gc)>=3?gc.indexOf(Math.max(...gc)):-1,gnone=gc.map((c,i)=>c===0?i:-1).filter(i=>i>=0);
@@ -355,6 +361,8 @@ function setPerson(v,src,name){
 
 // ── 화면 나누기: 쿼리(?y=…)는 누구의 사주, 해시(#/…)는 어느 화면 ──
 const HUB=[['nature','性','타고난 성향'],['work','職','일과 직장'],['money','財','재물'],['love','緣','인연과 가정'],['kids','子','자녀'],['health','健','건강'],['move','移','이사와 이동'],['later','老','노후'],['luck','運','10년 흐름'],['fill','氣','채울 기운'],['star','星','타고난 별(신살)']];
+// 카드 링크 꼬리: <일주 0~59>-<무리 0~4 또는 c>
+const CARDRE=/^([1-5]?\d)-([0-4]|c)$/;
 const HK=HUB.map(x=>x[0]),PAGES=['2027','tojeong','chart','saved','people','add','edit'];
 // 예전 한 페이지 메뉴·북마크의 구역 주소
 const OLDH={myeongsik:'chart',nature:'nature',fill:'fill',life:'',move:'move',shinsal:'star',luck:'luck',y2027:'2027',tojeong:'tojeong'};
@@ -370,6 +378,7 @@ function where(){
  if(h&&h[0]!=='/')a=OLDH[h]!=null?OLDH[h]:'';
  else if(h.length>1){[a,b='']=h.slice(1).split('/');
   if(HK.includes(a)){if(b!=='2027'||!NOW.M||!NOW.M.D[a].y27)b=''}
+  else if(a==='card'){if(!CARDRE.test(b)){a='';b=''}}
   else if(!PAGES.includes(a)){a='';b=''}else b=''}
  const want='#/'+a+(b?'/'+b:'');
  if(location.hash!==want)history.replaceState(history.state,'',want);
@@ -383,24 +392,27 @@ function go(h){
 function show(){
  let [a,b]=where();
  const to=x=>{a=x;b='';history.replaceState(history.state,'','#/'+x)};
- if(!NOW.M&&!['add','people','saved'].includes(a))to('add');   // 처음 방문: 입력 화면부터
+ if(!NOW.M&&!['add','people','saved','card'].includes(a))to('add');   // 받은 카드는 사람 없이도 연다   // 처음 방문: 입력 화면부터
  if(a==='edit'&&NOW.src!=='saved')to('add');
  // 저장된 사람·예시로 바뀌었으면 주소의 사람 쿼리를 지운다(새로고침해도 지금 사람으로 열리게)
  if(location.search&&NOW.src!=='link')history.replaceState(history.state,'',location.pathname+location.hash);
  const wasHub=SCR&&SCR[0]==='',isF=a==='add'||a==='edit';SCR=[a,b];
  $('vform').hidden=!isF;$('out').hidden=isF;
  if(isF)viewForm(a);
- else{$('out').innerHTML=a===''?viewHub():HK.includes(a)?viewDetail(a,b):a==='2027'?view2027():a==='tojeong'?viewTj():a==='chart'?viewChart():a==='saved'?viewSaved():viewPeople();hanWrap($('out'))}
+ else{$('out').innerHTML=a===''?viewHub():HK.includes(a)?viewDetail(a,b):a==='2027'?view2027():a==='tojeong'?viewTj():a==='chart'?viewChart():a==='saved'?viewSaved():a==='card'?viewCard(b):viewPeople();hanWrap($('out'))}
  document.body.dataset.v=a===''?'hub':HK.includes(a)||['2027','tojeong','chart'].includes(a)?'d':'p';
  // 메뉴 현재 표시: 상세·토정비결·명식은 홈 아래, 입력 화면은 사람 아래로 친다
  const mk=HK.includes(a)||a==='tojeong'||a==='chart'?'':isF?'people':a;
  document.querySelectorAll('.menu a').forEach(x=>{const on=x.dataset.m===mk;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
- document.title=TTL[a]+(label()?' · '+label():'')+' — 써니사주';
+ // 받은 카드 화면에선 아래 메뉴를 처음 온 사람에게 숨긴다(누르면 어차피 입력 화면으로 가므로)
+ document.querySelector('.menu').hidden=a==='card'&&!mineP();
+ document.title=(a==='card'?TX.CARD.UI.docTitle:TTL[a]+(label()?' · '+label():''))+' — 타고나아';
  scrollTo(0,a===''?(wasHub?scrollY:hubY):0);
  // 상세 칩 줄: 지금 항목이 보이게 칩 줄만 옆으로 민다(페이지는 움직이지 않음)
  const cr=document.querySelector('.chips'),on=cr&&cr.querySelector('.on');
  if(on&&cr.scrollWidth>cr.clientWidth)cr.scrollLeft=on.offsetLeft-(cr.clientWidth-on.offsetWidth)/2;
  if(!first){const h1=document.querySelector(isF?'#vform h1':'#out h1');if(h1)h1.focus({preventScroll:true})}
+ if(a===''&&mineP())prepImg(NOW.M.card);
  first=false;shownH=location.href}
 
 // ── 화면 조각 ──
@@ -413,16 +425,27 @@ function acc(items,open){return'<div class="acc">'+items.map((o,i)=>{const id='a
 const whoChip=()=>'<span class="who">'+(NOW.src==='example'?'예시 사주':nm()?esc(nm())+'의 사주':TEMP[NOW.src])+'</span>';
 const dtop='<div class="dtop"><a class="back" href="#/">← 홈</a><button type="button" class="cp" data-copy aria-label="이 화면 링크 복사">링크 복사</button></div>';
 const BASIS=()=>'<details class="basis"><summary>계산 기준</summary>'+$('basis').innerHTML+'</details>';
+// 카드 글 조각: 읽는 줄 · 큰 일주 한자(읽기 프로그램엔 숨기고 읽는 줄이 대신 읽힘) · 제목 h1 · 한 줄 · 키워드
+const cardBody=C=>'<p class="crd">'+C.read+'</p><div class="cbig han" aria-hidden="true"><span style="color:'+cv(SEL[C.s])+'">'+ST[C.s]+'</span><span style="color:'+cv(BEL[C.b])+'">'+BR[C.b]+'</span></div>'+
+ '<h1 tabindex="-1">'+C.title+'</h1><p class="cone">'+esc(C.one)+'</p><ul class="ckw" aria-label="'+TX.CARD.UI.kw+'">'+C.kw.map(k=>'<li>'+esc(k)+'</li>').join('')+'</ul>';
+// 이 브라우저에 내 사람(저장·마지막 입력)이 있나 — 예시는 남의 것이라 치지 않는다
+const mineP=()=>!!NOW.M&&NOW.src!=='example';
+// 받은 사람 화면: NOW(지금 사람)를 바꾸지 않고 아무것도 저장하지 않는다
+function viewCard(b){const [x,y]=b.split('-'),C=cardOf(+x,y==='c'?'c':+y),U=TX.CARD.UI,m=mineP();
+ return'<div class="rcv"><p class="note cfrom">'+U.from+'</p><section class="panel sum">'+cardBody(C)+'</section><p class="note">'+U.about+'</p><a class="btn wide" href="'+(m?'#/':'#/add')+'">'+(m?U.myCard:U.mine)+'</a></div>'}
 function viewHub(){
  const M=NOW.M,P=M.P,v=NOW.v,a=loadS(),n=nm(),me=n==='나',T=M.r.tj,tri=TRI[T.up];
  const tabs='<div class="ptabs" role="group" aria-label="사람 고르기">'+(NOW.src!=='saved'?'<span class="on" aria-current="true">'+TEMP[NOW.src]+'</span>':'')+
   byT(a).map(({o,i})=>{const on=NOW.src==='saved'&&o.name===NOW.name;return'<button type="button" data-pi="'+i+'"'+(on?' class="on" aria-current="true"':'')+'>'+esc(o.name)+'</button>'}).join('')+'<a href="#/add">+ 사람 추가</a></div>';
  const cal=v.cal==='solar'?'양력':v.cal==='leap'?'음력 윤달':'음력';
  const cell=(lab,q,day)=>'<span class="mc'+(day?' on':'')+'"><small>'+lab+'</small>'+(q?'<b class="han" style="color:'+cv(SEL[q.s])+'">'+ST[q.s]+'</b><b class="han" style="color:'+cv(BEL[q.b])+'">'+BR[q.b]+'</b>':'<em>모름</em>')+'</span>';
+ const U=TX.CARD.UI;
+ // 날짜 줄·미니 표는 화면에만. 이미지에는 cardBody 부분(읽는 줄~키워드)만 그린다. 예시 사주는 누구의 카드도 아니라 저장 버튼을 뺀다
  const sum='<section class="panel sum"><p class="dl">'+v.y+'년 '+v.m+'월 '+v.d+'일 '+M.timeTxt+' · '+cal+' · '+(v.sex==='M'?'남':'여')+' · '+esc(M.place)+'</p>'+
-  '<div class="sh"><h1 tabindex="-1">'+M.title+'</h1><span class="dsc han" style="--c:'+cv(M.dE)+'">'+ST[M.ds]+'</span></div>'+
+  cardBody(M.card)+
   '<a class="mini" href="#/chart" aria-label="명식표 자세히 보기">'+cell('시',P.h)+cell('일',P.d,1)+cell('월',P.m)+cell('년',P.y)+'</a>'+
-  '<a class="btn wide" href="#/nature">'+(me?'내 ':n?esc(n)+' ':'')+'사주 풀이 보기</a></section>'+
+  '<a class="btn wide" href="#/nature">'+(me?'내 ':n?esc(n)+' ':'')+'사주 풀이 보기</a>'+
+  (NOW.src==='example'?'':'<button type="button" class="obtn" data-img aria-label="'+U.imgAria+'">'+U.img+'</button><p class="note shint">'+U.imgHint+'</p>')+'</section>'+
   (NOW.src!=='saved'?'<p class="note unsv">저장하지 않은 사주예요. <a href="#/add">이 사람 저장</a></p>':'');
  const band='<a class="kband" href="#/2027">2027 정미년'+(me?', 내':n?', '+esc(n):'')+' 운세가 나왔어요 →</a>';
  const duo='<div class="duo"><a class="panel one" href="#/2027"><span class="lab">2027 한 줄</span><span class="ot">'+YTG[M.yg].split('.')[0]+'. 토정비결로는 '+tri[1]+'의 해예요.</span></a>'+
@@ -464,7 +487,43 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 async function copyLink(v,n,hash){
  const q=new URLSearchParams();IDS.forEach(k=>{if((k!=='clon'&&k!=='ctz')||v.place==='custom')q.set(k,v[k])});if(v.corr===false)q.set('corr','0');if(n)q.set('n',n);
  const url=location.origin+location.pathname+'?'+q+(hash||'');
- try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요. 이 링크를 열면 같은 사람·같은 화면이 열려요.')}catch(e){prompt('이 링크를 복사하세요',url)}}
+ try{await navigator.clipboard.writeText(url);toast(TX.CARD.UI.linkCopied)}catch(e){prompt('이 링크를 복사하세요',url)}}
+// ── 나 요약 카드 이미지(1080×1350, 레몬 바탕) ──
+// 색: :root 토큰은 light-dark() 꼴이라 canvas fillStyle 에서 무효가 된다. 그래서 이미지 전용 고정 토큰(--img-*)을 읽고,
+// 받는 사람 화면 모드를 알 수 없으니 다크 모드에서도 늘 같은 밝은 이미지를 만든다
+const IMGK=['bg','ink','sub','chip','w0','w1','w2','w3','w4'],PLEX='"IBM Plex Sans KR"',SERIF='"Noto Serif KR"';
+const imgCol=()=>{const cs=getComputedStyle(document.documentElement),o={};IMGK.forEach(k=>o[k]=cs.getPropertyValue('--img-'+k).trim());return o};
+// canvas 는 글꼴이 오기 전에 그리면 대체 글꼴로 굳는다. Google Fonts 는 한글·한자를 글자 묶음으로 쪼개 보내므로 그릴 글자를 함께 넘겨 기다린다(3초 넘으면 그대로 그림)
+const fontsFor=(han,txt)=>Promise.race([Promise.all([document.fonts.load('600 260px '+SERIF,han),document.fonts.load('500 60px '+PLEX,txt),document.fonts.load('400 42px '+PLEX,txt)]),new Promise(r=>setTimeout(r,3000))]).catch(()=>{});
+// 띄어쓰기 단위로 줄을 나누고 max 줄을 넘으면 자른다(지금 문장은 모두 2줄 안에 든다)
+const wrapT=(x,t,w,max)=>{const L=[];let c='';for(const p of t.split(' ')){const n=c?c+' '+p:p;if(c&&x.measureText(n).width>w){L.push(c);c=p}else c=n}if(c)L.push(c);return L.slice(0,max)};
+const rrect=(x,l,t,w,h,r)=>{x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath();x.fill()};
+// 넣는 것: 타고난 나 · 일주 큰 한자 · 읽는 줄 · 제목 · 한 줄 · 키워드 · 로고. 생년월일·시각·곳·미니 표·이름·2027 한 줄은 넣지 않는다
+async function drawCard(C){const U=TX.CARD.UI,K=imgCol(),W=1080,H=1350,X=96,MW=W-2*X,han=ST[C.s]+BR[C.b];
+ await fontsFor(han,U.imgTop+C.read+C.title+C.one+C.kw.join('')+U.imgBrand+U.imgSlogan);
+ const cn=document.createElement('canvas');cn.width=W;cn.height=H;const x=cn.getContext('2d'),f=(w,px,fam)=>x.font=w+' '+px+'px '+(fam||PLEX);
+ x.fillStyle=K.bg;x.fillRect(0,0,W,H);x.textBaseline='alphabetic';
+ // 내용 묶음을 세로로 가운데 쪽에 둔다 — 위에 붙이면 키워드 아래부터 로고까지 비어 아래가 허전하다(제목·키워드가 두 줄이 돼도 로고 위에서 끝남)
+ const O=90;f(500,40);x.fillStyle=K.sub;x.fillText(U.imgTop,X,136+O);
+ f(600,260,SERIF);x.fillStyle=K['w'+SEL[C.s]];x.fillText(ST[C.s],X,440+O);x.fillStyle=K['w'+BEL[C.b]];x.fillText(BR[C.b],X+x.measureText(ST[C.s]).width+10,440+O);
+ f(500,40);x.fillStyle=K.sub;x.fillText(C.read,X,540+O);
+ let y=650+O;f(500,60);x.fillStyle=K.ink;wrapT(x,C.title,MW,2).forEach((l,i)=>{if(i)y+=80;x.fillText(l,X,y)});
+ y+=90;f(400,42);wrapT(x,C.one,MW,2).forEach((l,i)=>{if(i)y+=62;x.fillText(l,X,y)});
+ // 키워드 알약: 넘치면 다음 줄
+ y+=50;f(500,34);let kx=X;C.kw.forEach(k=>{const w=x.measureText(k).width+56;if(kx>X&&kx+w>W-X){kx=X;y+=82}x.fillStyle=K.chip;rrect(x,kx,y,w,68,34);x.fillStyle=K.ink;x.fillText(k,kx+28,y+46);kx+=w+14});
+ // 맨 아래: 흰 네모 안 '타'(레몬 바탕 위라 로고 네모를 흰색으로) + 타고나아 / 오른쪽 한 줄
+ const by=H-96-64;x.fillStyle=K.chip;rrect(x,X,by,64,64,14);f(500,36);x.fillStyle=K.ink;x.textAlign='center';x.fillText('타',X+32,by+45);
+ x.textAlign='left';x.fillText(U.imgBrand,X+84,by+45);f(400,30);x.fillStyle=K.sub;x.textAlign='right';x.fillText(U.imgSlogan,W-X,by+44);
+ return new Promise(r=>cn.toBlob(r,'image/png'))}
+// 아이폰은 누른 직후(사용자 동작 안)에 share 를 불러야 하므로, 허브를 그릴 때 이미지를 미리 만들어 둔다. 이름이 안 들어가 카드 값(일주·무리)이 같으면 다시 안 그린다
+let IMG=null;
+const prepImg=C=>{const k=C.di+'-'+C.g;if(!IMG||IMG.k!==k){const o=IMG={k,b:null};o.p=drawCard(C).then(b=>o.b=b).catch(()=>null)}return IMG};
+// 저장: 파일 공유가 되면 공유 시트(사진 저장·카톡·인스타가 여기서 뜬다) → 안 되거나 실패하면 PNG 내려받기. 공유 시트를 닫은 것(AbortError)은 조용히
+// 공유 데이터에 글(text)을 넣으면 아이폰에서 '이미지 저장'이 빠지기도 해서 파일만 넘긴다
+async function saveImg(C){const U=TX.CARD.UI,o=prepImg(C),b=o.b||await o.p;if(!b){toast(U.imgFail);return}
+ const name='tagonaa-'+STK[C.s]+BRK[C.b]+'.png',file=new File([b],name,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))try{await navigator.share({files:[file],title:U.imgTitle});toast(U.saved);return}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(U.saved)}
 function pick(i){const o=loadS()[i];if(!o)return false;const e=setPerson(o.v,'saved',o.name);if(e){toast(e);return false}hubY=0;return true}
 
 // ── 입력 ──
@@ -488,6 +547,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.classList.contains('ah')){const op=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',op);$(b.getAttribute('aria-controls')).hidden=!op;b.closest('.ai').classList.toggle('open',op);return}
  if(b.dataset.copy!=null){copyLink(NOW.v,nm(),location.hash);return}
+ if(b.dataset.img!=null){if(NOW.M)saveImg(NOW.M.card);return}
  if(b.dataset.pi!=null){if(pick(+b.dataset.pi))show();return}
  const act=b.dataset.act;if(!act)return;const i=+b.dataset.i,o=loadS()[i];if(!o)return;
  if(act==='see'){if(pick(i))go('#/')}
