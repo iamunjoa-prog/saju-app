@@ -60,23 +60,25 @@ const DL=[];TX.DIST.forEach(([c,ds])=>ds.forEach(d=>DL.push({g:c,city:c,n:c+' '+
 $('home').innerHTML=opt('same','태어난 곳과 같음')+TX.DIST.map(([c])=>'<optgroup label="'+c+' (구·군)">'+DL.map((d,i)=>d.city===c?opt('g'+i,d.n):'').join('')+'</optgroup>').join('')+plOpts();
 const KEY='saju-input-v2',IDS=['sex','cal','y','m','d','hh','mi','place','home','zi','clon','ctz'];
 const DEF={sex:'M',cal:'solar',y:'1990',m:'5',d:'15',hh:'14',mi:'30',place:'0',home:'same',zi:'jo',clon:'127',ctz:'9',corr:true};
-let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-const QP=new URLSearchParams(location.search);let fromUrl=null;
-if(QP.has('y')){fromUrl={};IDS.forEach(k=>{if(QP.has(k))fromUrl[k]=QP.get(k)});fromUrl.corr=QP.get('corr')!=='0';saved=saved||fromUrl}
-const init=fromUrl||saved||DEF;IDS.forEach(k=>{if(init[k]!=null)$(k).value=init[k]});$('corr').checked=init.corr!==false;
-if(saved)$('sample').hidden=true;
 const read=()=>{const o={};IDS.forEach(k=>o[k]=$(k).value);o.corr=$('corr').checked;return o};
+// 시각 모름·시진이면 분 칸을 끄고, 해외 입력일 때만 경도 칸을 연다
+function formSync(){const v=read();$('mi').disabled=v.hh==='x'||isSJ(v.hh);$('customRow').hidden=v.place!=='custom'}
+// 입력 칸에 값을 넣는다. 링크·예전 저장값에 없는 칸은 기본값으로
+const fillF=v=>{IDS.forEach(k=>$(k).value=v[k]!=null?v[k]:DEF[k]);$('corr').checked=v.corr!==false;formSync()};
 const J=(e,k)=>{const b=e===0||e===3;return{이가:b?'이':'가',은는:b?'은':'는',을를:b?'을':'를'}[k]};
 const gz=q=>ST[q.s]+BR[q.b],gzk=q=>STK[q.s]+BRK[q.b];
-function run(save){
- const v=read();$('mi').disabled=v.hh==='x'||isSJ(v.hh);$('customRow').hidden=v.place!=='custom';
+// 입력값 → 화면에 쓸 풀이 묶음. 사람이 바뀔 때만 부른다(화면을 옮길 때마다 다시 계산하지 않음)
+function calcV(v){
  const cust=v.place==='custom',lon=cust?+v.clon:PL[+v.place].lon;
- if(cust&&(!isFinite(lon)||lon<-180||lon>180||!isFinite(+v.ctz))){$('err').textContent='경도는 -180~180, UTC 오프셋은 숫자로 넣어 주세요.';$('err').hidden=false;return}
+ if(cust&&(!isFinite(lon)||lon<-180||lon>180||!isFinite(+v.ctz)))return{err:'경도는 -180~180, UTC 오프셋은 숫자로 넣어 주세요.'};
  const p={sex:v.sex,cal:v.cal,y:+v.y,m:+v.m,d:+v.d,hh:v.hh==='x'||isSJ(v.hh)?null:+v.hh,sj:isSJ(v.hh)?+v.hh.slice(1):null,mi:+v.mi,lon,corr:v.corr,zi:v.zi,tz:cust?+v.ctz:null};
- let r;try{r=E.compute(p);$('err').hidden=true}catch(e){$('err').textContent=e.message;$('err').hidden=false;return}
- if(save){try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}$('sample').hidden=true}
- $('out').innerHTML=render(r,v);hanWrap($('out'));
-}
+ let r;try{r=E.compute(p)}catch(e){return{err:e.message}}
+ return{M:render(r,v)}}
+// 펼침 항목: 지금 카드의 첫 문장을 한 줄 요약으로, 나머지를 펼친 본문으로 옮긴다(새 문장 없이)
+const cut1=t=>{const m=/^([\s\S]*?[.!?])\s+([\s\S]+)$/.exec(t);return m?[m[1],m[2]]:[t,'']};
+const itm=(t,arr,pre,post)=>{const [a,b]=cut1(arr[0]);return{t,s:a,b:(pre||'')+(b?'<p>'+b+'</p>':'')+arr.slice(1).map(x=>'<p>'+x+'</p>').join('')+(post||'')}};
+// 허브 제목 한 줄: [일간 그림말]처럼 [수식어] [가장 강한 십신 무리 별명] 사주예요
+const PIC=['큰 나무','덩굴','태양','등불','큰 산','논밭','바위','보석','바다','이슬'],ADJ=['곧은','유연한','밝은','따뜻한','듬직한','너그러운','단단한','섬세한','넓은','촉촉한'],NICK=['승부사','표현가','실속파','책임자','탐구자'];
 // 원국 관계
 function relations(P){
  const pos=[['시',P.h],['일',P.d],['월',P.m],['년',P.y]].filter(x=>x[1]),out=[],ord={'년':0,'월':1,'일':2,'시':3};
@@ -101,7 +103,7 @@ function domScore(gods,sex){return TX.DOMAINS.map((_,i)=>{let s=gods.reduce((a,[
   if(i===5){const gr=Math.floor(TX.TGO.indexOf(g)/2);if((sex==='M'&&gr===3)||(sex==='F'&&gr===1))s+=0.3*w}});return s})}
 const gradeI=s=>s>=0.8?0:s>=-0.2?1:2;
 const chip=(gi)=>'<span class="gd" style="--g:'+TX.GRADE3[gi][1]+'">'+TX.GRADE3[gi][0]+'</span>';
-function elCard(e,role){const x=TX.EL[e];return'<div class="panel card elc" style="--c:'+cv(e)+'"><h3><span class="han" style="color:var(--c);font-size:30px">'+x.h+'</span> '+x.n+' · '+role+'</h3><table class="kv"><tr><th>색</th><td>'+x.col+'</td></tr><tr><th>방향</th><td>'+x.dir+'</td></tr><tr><th>숫자</th><td>'+x.num+'</td></tr><tr><th>계절</th><td>'+x.sea+'</td></tr><tr><th>음식</th><td>'+x.food+'</td></tr><tr><th>생활</th><td>'+x.act+'</td></tr><tr><th>소품</th><td>'+x.item+'</td></tr><tr><th>맞는 일</th><td>'+x.job+'</td></tr></table></div>'}
+function elItem(e,role){const x=TX.EL[e];return{t:'<span class="han" style="color:'+cv(e)+'">'+x.h+'</span> '+x.n+' · '+role,s:x.col+' · '+x.dir,b:'<table class="kv"><tr><th>색</th><td>'+x.col+'</td></tr><tr><th>방향</th><td>'+x.dir+'</td></tr><tr><th>숫자</th><td>'+x.num+'</td></tr><tr><th>계절</th><td>'+x.sea+'</td></tr><tr><th>음식</th><td>'+x.food+'</td></tr><tr><th>생활</th><td>'+x.act+'</td></tr><tr><th>소품</th><td>'+x.item+'</td></tr><tr><th>맞는 일</th><td>'+x.job+'</td></tr></table>'}}
 // 명식표를 처음 보는 사람도 읽을 수 있게 붙이는 짧은 뜻풀이
 const TGMEAN={비견:'나와 같은 동료',겁재:'경쟁하는 동료',식신:'재능·먹을 복',상관:'말솜씨·끼',편재:'큰돈·사업',정재:'꾸준한 돈',편관:'도전·압박',정관:'직장·명예',편인:'특별한 재주',정인:'공부·어머니'};
 const UNSS={장생:'태어남',목욕:'설렘·변화',관대:'자라남',건록:'자리 잡음',제왕:'가장 셈',쇠:'무르익음',병:'힘 빠짐',사:'멈춤',묘:'저장',절:'끊김',태:'새로 생김',양:'키워짐'};
@@ -151,35 +153,41 @@ function render(r,v){
  g+='<div class="rh">신살</div>'+cols.map((c,i)=>'<div>'+ss[i].map(n=>'<span class="tag">'+n+'</span>').join('')+'</div>').join('');
  const elBars=cnt.map((c,e)=>'<div class="elrow" style="--c:'+cv(e)+'"><span><b class="han" style="color:var(--c)">'+EL[e]+'</b> '+ELK[e]+'</span><div class="bar"><i style="width:'+(c/tot*100)+'%"></i></div><span class="num">'+c+'개</span></div>').join('');
  const yg=tg(ds,3),ybg=tg(ds,HID[7][2]);
- const out=[];
- out.push('<section class="band" id="myeongsik"><div class="wrap hero"><div class="panel board">'+
+ const M={r,v,P,ds,dE,yE,gc,yg,timeTxt,place,D:{}};
+ M.chart='<div class="hero"><div class="panel board">'+
   
   '<div class="meta"><span>양력 <b>'+sy+'년 '+sm+'월 '+sd+'일 '+timeTxt+'</b></span><span>음력 <b>'+L.y+'년 '+(L.l?'윤':'')+L.m+'월 '+L.d+'일</b></span><span>'+(sex==='M'?'남':'여')+' · '+esc(place)+'</span>'+(effTxt?'<span>'+esc(effTxt)+tzt+'</span>':'')+'<span>절입 '+tName(prv.lon)+' '+fd(prv.at)+' → 다음 '+tName(nxt.lon)+' '+fd(nxt.at)+'</span>'+(r.near<2?'<span style="color:var(--warn)">절입 시각과 '+Math.round(r.near*60)+'분 차이라 월주·년주가 출생 시각 오차에 민감합니다.</span>':'')+'</div>'+
   '<div class="grid4">'+g+'</div>'+
   '<p class="note howto"><b>읽는 법</b> 오른쪽 년주에서 왼쪽 시주로, 태어난 해→달→날→시 순서입니다. 기둥마다 위 글자(천간)와 아래 글자(지지) 두 개씩, 모두 여덟 글자라 ‘팔자’라고 합니다. 밑줄 친 일간이 ‘나’이고, 나머지 글자는 나와 어떤 관계인지(십신)로 풉니다. 글자 색은 오행입니다 — 초록 목(나무), 빨강 화(불), 황토색 토(흙), 회색 금(쇠), 남색 수(물).</p></div>'+
   '<div class="side"><div class="panel"><div class="lab">일간 · 나를 뜻하는 글자</div><div style="display:flex;gap:14px;align-items:center;margin-top:6px"><span class="big" style="--c:'+cv(dE)+'">'+ST[ds]+'</span><div><h3>'+STK[ds]+ELK[dE]+' · '+DAY[ds][0]+'</h3><div class="note">일주 '+gz(P.d)+'('+gzk(P.d)+') · '+GK+' · '+lvl+'</div></div></div></div>'+
-  '<div class="panel"><div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars+'<p class="note" style="margin:8px 0 0">채우면 좋은 기운: <b class="han" style="color:'+cv(yE)+'">'+EL[yE]+'</b>'+ELK[yE]+'(용신), <b class="han" style="color:'+cv(hE)+'">'+EL[hE]+'</b>'+ELK[hE]+'(희신)</p></div>'+
-  '<div class="panel"><div class="lab">2027 정미년 한 줄</div><p style="margin:4px 0 0">세운 천간 丁은 나에게 <b>'+yg+'</b>, 토정비결 괘는 <b>'+r.tj.up+r.tj.mid+r.tj.low+'</b>('+TRI[r.tj.up][0]+')입니다.</p></div></div></div></section>');
+  '<div class="panel"><div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars+'<p class="note" style="margin:8px 0 0">채우면 좋은 기운: <b class="han" style="color:'+cv(yE)+'">'+EL[yE]+'</b>'+ELK[yE]+'(용신), <b class="han" style="color:'+cv(hE)+'">'+EL[hE]+'</b>'+ELK[hE]+'(희신)</p></div></div></div>';
+ M.y1='세운 천간 丁은 나에게 <b>'+yg+'</b>, 토정비결 괘는 <b>'+r.tj.up+r.tj.mid+r.tj.low+'</b>('+TRI[r.tj.up][0]+')입니다.';
+ M.elBars='<div class="lab">오행 분포 ('+tot+'글자)</div>'+elBars;
+ M.title=PIC[ds]+'처럼 '+ADJ[ds]+' '+NICK[gc.indexOf(Math.max(...gc))]+' 사주예요';
  // 타고난 성향
  const maxE=cnt.indexOf(Math.max(...cnt)),lack=cnt.map((c,e)=>c===0?e:-1).filter(e=>e>=0);
  const gmax=Math.max(...gc)>=3?gc.indexOf(Math.max(...gc)):-1,gnone=gc.map((c,i)=>c===0?i:-1).filter(i=>i>=0);
  const grows=gc.map((c,i)=>'<div class="elrow"><span>'+GRP[i]+'</span><div class="bar"><i style="width:'+(c/Math.max(1,...gc)*100)+'%;background:var(--sub)"></i></div><span class="num">'+c+'</span></div>').join('');
  const gk=TX.GYEOK[GK];
- out.push('<section class="band alt" id="nature"><div class="wrap"><h2>'+gzk(P.d)+' 일주, '+GK+'의 사주입니다</h2><div class="cols">'+
-  '<div><h3>일주 풀이 · '+gz(P.d)+'</h3><p>'+TX.ILJU[gz(P.d)]+'</p><h3>일간 '+ST[ds]+' · '+DAY[ds][0]+'</h3><p>'+DAY[ds][1]+'</p></div>'+
-  '<div><h3>격국 · '+GK+'</h3><p>'+gk[0]+'</p><p class="note">월지 '+BR[P.m.b]+'의 지장간 중 '+ST[gs]+'('+gName+')을 격으로 잡았습니다.</p><h3>몸의 힘 · '+lvl+'</h3><p>나를 돕는 기운(비겁·인성)이 약 '+Math.round(ratio*100)+'%입니다. '+(strong?'힘이 넉넉하니 재능을 펼치고(식상), 결과를 거두고(재성), 책임을 맡는(관성) 쪽으로 기운을 흘려보낼 때 운이 트입니다.':'힘이 약한 편이니 배움과 도움(인성), 믿을 동료(비겁)를 곁에 둘 때 운이 안정됩니다.')+'</p></div>'+
-  '<div><h3>오행과 십신</h3><p>'+EMORE[maxE]+'</p>'+grows+'<p style="margin-top:10px">'+(gmax>=0?GMORE[gmax]:'어느 한 십신이 크게 치우치지 않아 여러 역할을 고르게 해내는 구성입니다.')+'</p>'+gnone.map(i=>'<p>'+GNONE[i]+'</p>').join('')+'</div></div>'+
-  (rels.length?'<h3 style="margin-top:22px">글자끼리의 관계 (합·충·형·파·해)</h3><div class="ssl">'+rels.map(o=>'<div class="panel card"><h3>'+o.t+' <span class="han">'+o.x+'</span>'+(o.k?'<span>'+o.k+' · '+TX.POS[o.k]+'</span>':'')+'</h3><p style="margin:0">'+TX.REL[o.t]+'</p></div>').join('')+'</div>':'<p style="margin-top:18px">원국 안에 두드러진 합·충·형이 없어 기운의 흐름이 비교적 순탄합니다.</p>')+
-  '</div></section>');
+ M.D.nature={line:gzk(P.d)+' 일주, '+GK+'의 사주입니다',items:[
+  itm('일주 풀이 · '+gz(P.d),[TX.ILJU[gz(P.d)]]),
+  itm('일간 '+ST[ds]+' · '+DAY[ds][0],[DAY[ds][1]]),
+  itm('격국 · '+GK,[gk[0]],'','<p class="note">월지 '+BR[P.m.b]+'의 지장간 중 '+ST[gs]+'('+gName+')을 격으로 잡았습니다.</p>'),
+  itm('몸의 힘 · '+lvl,['나를 돕는 기운(비겁·인성)이 약 '+Math.round(ratio*100)+'%입니다. '+(strong?'힘이 넉넉하니 재능을 펼치고(식상), 결과를 거두고(재성), 책임을 맡는(관성) 쪽으로 기운을 흘려보낼 때 운이 트입니다.':'힘이 약한 편이니 배움과 도움(인성), 믿을 동료(비겁)를 곁에 둘 때 운이 안정됩니다.')]),
+  {t:'오행과 십신',s:EMORE[maxE],b:grows+'<p style="margin-top:10px">'+(gmax>=0?GMORE[gmax]:'어느 한 십신이 크게 치우치지 않아 여러 역할을 고르게 해내는 구성입니다.')+'</p>'+gnone.map(i=>'<p>'+GNONE[i]+'</p>').join('')},
+  rels.length?{t:'글자끼리의 관계 (합·충·형·파·해)',s:rels.map(o=>o.t+' '+o.x).join(' · '),b:'<div class="ssl">'+rels.map(o=>'<div class="panel card"><h3>'+o.t+' <span class="han">'+o.x+'</span>'+(o.k?'<span>'+o.k+' · '+TX.POS[o.k]+'</span>':'')+'</h3><p style="margin:0">'+TX.REL[o.t]+'</p></div>').join('')+'</div>'}
+   :{t:'글자끼리의 관계 (합·충·형·파·해)',s:'원국 안에 두드러진 합·충·형이 없어 기운의 흐름이 비교적 순탄합니다.',b:''}]};
  // 부족한 것과 채우는 법
  const few0=cnt.map((c,e)=>c===0?e:-1).filter(e=>e>=0),few=few0.length?few0:cnt.map((c,e)=>c===1?e:-1).filter(e=>e>=0),many=cnt.map((c,e)=>c>=3?e:-1).filter(e=>e>=0);
  const strongWhy=strong?(yFall?'힘이 넉넉한데 '+GRP[prim]+' 기운은 이미 넘치니, '+['','재능을 밖으로 쓰는 식상','결과를 만드는 재성','나를 다듬는 관성'][yong]:yong===2?'인성이 많아 생각에 비해 실행이 늦으니, 결과를 만드는 재성':yong===3?'비겁이 강해 고집이 세니, 나를 다듬는 관성':'비겁이 강하고 관성이 없어, 힘을 밖으로 쓰는 식상')
   :(yFall?(yong===4?'재성이 많아 힘이 부치지만 나와 같은 비겁 기운은 이미 넘치니, 나를 돕는 인성':'힘이 약한데 나를 돕는 인성 기운은 이미 넘치니, 나와 같은 편인 비겁'):yong===0?'재성이 많아 힘이 부치니, 나와 같은 편인 비겁':'식상이나 관성에 힘이 빠지니, 나를 돕는 인성');
  const yIn=few.includes(yE),fewT=few.map(e=>EL[e]+'('+ELK[e]+')').join(', ');
- out.push('<section class="band" id="fill"><div class="wrap"><h2>'+(!few.length?'부족한 기운은 뚜렷하지 않고, 채울 기운은 ':few.length>1&&yIn?'부족한 기운은 '+fewT+', 그중 먼저 채울 기운은 ':yIn?'부족하고 채울 기운은 ':'부족한 기운은 '+fewT+'이지만, 먼저 채울 기운은 ')+EL[yE]+'('+ELK[yE]+')입니다</h2>'+
-  '<div class="cols"><div><h3>무엇이 부족하고 넘치나</h3>'+(lack.length?lack.map(e=>'<p>'+ELACK[e]+'</p>').join(''):'<p>다섯 오행이 모두 있어 균형이 좋은 편입니다.</p>')+(many.length?'<p>넘치는 기운: '+many.map(e=>EL[e]+'('+ELK[e]+') '+cnt[e]+'개').join(', ')+'. '+EMORE[many[0]]+'</p>':'')+'</div>'+
-  '<div><h3>무엇으로 채우나</h3><p>'+lvl+' 사주로, '+strongWhy+'의 기운인 <b>'+EL[yE]+'('+ELK[yE]+')</b>'+J(yE,'이가')+' 용신, 이를 낳아 주는 <b>'+EL[hE]+'('+ELK[hE]+')</b>'+J(hE,'이가')+' 희신입니다. 반대로 <b>'+EL[giE]+'('+ELK[giE]+')</b>'+J(giE,'은는')+' 용신을 누르니 과하게 쓰지 마세요.</p>'+(few.length&&!yIn?'<p>개수로는 '+fewT+J(few[few.length-1],'이가')+' 적지만, 채울 기운은 개수가 아니라 나(일간 '+ST[ds]+')의 힘이 세고 약한 정도를 맞추는 쪽으로 정합니다. '+(few.includes(hE)?EL[hE]+'('+ELK[hE]+')'+J(hE,'은는')+' 희신이라 함께 채우면 좋습니다.':'')+'</p>':'')+(johu!==null?'<p><b>조후(계절 균형):</b> '+season+'에 태어났는데 '+EL[johu]+'('+ELK[johu]+')'+J(johu,'이가')+' 부족합니다. '+(johu===4?'뜨거운 사주를 식혀 줄 물 기운':'차가운 사주를 데워 줄 불 기운')+'을 함께 챙기면 좋습니다.</p>':'')+'<p class="note">용신은 억부(강약 조절) 기준으로 단순화해 정한 참고값입니다.</p></div></div>'+
-  '<div class="cols" style="margin-top:16px">'+elCard(yE,'용신')+elCard(hE,'희신')+(johu!==null&&johu!==yE&&johu!==hE?elCard(johu,'조후'):'')+'</div></div></section>');
+ M.D.fill={line:(!few.length?'부족한 기운은 뚜렷하지 않고, 채울 기운은 ':few.length>1&&yIn?'부족한 기운은 '+fewT+', 그중 먼저 채울 기운은 ':yIn?'부족하고 채울 기운은 ':'부족한 기운은 '+fewT+'이지만, 먼저 채울 기운은 ')+EL[yE]+'('+ELK[yE]+')입니다',items:[
+  itm('무엇이 부족하고 넘치나',(lack.length?lack.map(e=>ELACK[e]):['다섯 오행이 모두 있어 균형이 좋은 편입니다.']).concat(many.length?['넘치는 기운: '+many.map(e=>EL[e]+'('+ELK[e]+') '+cnt[e]+'개').join(', ')+'. '+EMORE[many[0]]]:[]),M.elBars),
+  itm('무엇으로 채우나',[lvl+' 사주로, '+strongWhy+'의 기운인 <b>'+EL[yE]+'('+ELK[yE]+')</b>'+J(yE,'이가')+' 용신, 이를 낳아 주는 <b>'+EL[hE]+'('+ELK[hE]+')</b>'+J(hE,'이가')+' 희신입니다. 반대로 <b>'+EL[giE]+'('+ELK[giE]+')</b>'+J(giE,'은는')+' 용신을 누르니 과하게 쓰지 마세요.']
+   .concat(few.length&&!yIn?['개수로는 '+fewT+J(few[few.length-1],'이가')+' 적지만, 채울 기운은 개수가 아니라 나(일간 '+ST[ds]+')의 힘이 세고 약한 정도를 맞추는 쪽으로 정합니다. '+(few.includes(hE)?EL[hE]+'('+ELK[hE]+')'+J(hE,'은는')+' 희신이라 함께 채우면 좋습니다.':'')]:[])
+   .concat(johu!==null?['<b>조후(계절 균형):</b> '+season+'에 태어났는데 '+EL[johu]+'('+ELK[johu]+')'+J(johu,'이가')+' 부족합니다. '+(johu===4?'뜨거운 사주를 식혀 줄 물 기운':'차가운 사주를 데워 줄 불 기운')+'을 함께 챙기면 좋습니다.']:[]),'','<p class="note">용신은 억부(강약 조절) 기준으로 단순화해 정한 참고값입니다.</p>'),
+  elItem(yE,'용신'),elItem(hE,'희신')].concat(johu!==null&&johu!==yE&&johu!==hE?[elItem(johu,'조후')]:[])};
  // 평생 분야별 운
  const male=sex==='M',spouse=male?gc[2]:gc[3],child=male?gc[3]:gc[1];
  const yeok=hasSS('역마살'),chungIn=rels.filter(o=>o.t==='충'),dayChung=chungIn.some(o=>o.k.includes('일')),monChung=chungIn.some(o=>o.k.includes('월'));
@@ -216,8 +224,7 @@ function render(r,v){
   if(dayChung||rels.some(o=>o.t==='원진'&&o.k.includes('일')))t.push('배우자 자리가 충이나 원진을 받아 떨어져 지내거나 다투기 쉬우니 대화 시간을 일부러 만드세요.');L9.push(['부부·가정',t])}
  {const t=[];if(P.h){t.push(TX.SIJU[tg(ds,P.h.s)]);t.push('말년 자리 12운성은 '+uns(ds,P.h.b)+'('+TX.UNSM[uns(ds,P.h.b)]+')입니다.')}else t.push('태어난 시각을 넣으면 말년(시주)까지 풀이합니다.');
   t.push(gc[4]?'인성이 있어 연금, 보험, 자격처럼 문서로 남는 노후 자산이 잘 맞습니다.':'노후 자금은 연금처럼 자동으로 쌓이는 구조를 일찍 만들어 두세요.');L9.push(['노후·말년',t])}
- out.push('<section class="band alt" id="life"><div class="wrap"><h2>평생의 분야별 운</h2><p class="note">원국(타고난 여덟 글자)으로 본 기본 성향입니다. 해마다의 흐름은 아래 대운과 2027년 운세를 함께 보세요.</p><div class="ssl">'+
-  L9.map(([n,t])=>'<div class="panel card"><h3>'+n+'</h3>'+t.map(x=>'<p>'+x+'</p>').join('')+'</div>').join('')+'</div></div></section>');
+ M.L9={};L9.forEach(([n,t])=>M.L9[n]=t);
  // 이사 방향
  const home=v.home==='same'?bp:v.home[0]==='g'?DL[+v.home.slice(1)]:PL[+v.home],tgtDeg=ELDEG[yE],tgt2=ELDEG[hE];
  const homeCity=home?(home.city||(TX.DIST.some(([c])=>c===home.n)?home.n:null)):null;
@@ -237,23 +244,31 @@ function render(r,v){
  const goodM=tjMonths.map(o=>{let s=BAL[r.tj.up]+TGS[tg(ds,o.s)];if(mod(o.b-dayB,12)===6)s-=2;return{...o,s}}).sort((a,b)=>b.s-a.s).slice(0,3).sort((a,b)=>a.n-b.n);
  const sonDays=o=>{const m=E.lmonth(2027,o.n,false);if(!m)return'';const len=m.e-m.s;return[9,10,19,20,29,30].filter(d=>d<=len).map(d=>{const J=m.s+d-1,[,mm,dd]=E.ymd(J);return mm+'/'+dd+'('+WK[(J+1)%7]+')'}).join(', ')};
  const sam=[11,3,7].includes(P.y.b)?'날삼재(삼재의 마지막 해)':null;
- out.push('<section class="band" id="move"><div class="wrap"><h2>'+(tgtDeg===null?'이사는 '+(home?esc(home.n)+' ':'지금 ')+'생활권 안에서 가까이 옮기는 것이 좋습니다':'이사는 '+(home?esc(home.n)+'에서 ':'')+dname(tgtDeg)+'쪽이 좋습니다')+'</h2><p class="note">'+(home?'기준: '+esc(home.n)+(v.home==='same'||!home.city&&homeCity?' (위 입력의 현재 사는 곳에서 구·군까지 고르면 더 정확해집니다)':''):'해외 출생은 현재 사는 곳을 고르면 지역을 추천합니다')+'</p>'+
-  '<div class="cols"><div><h3>1순위 · 용신 '+EL[yE]+'('+ELK[yE]+') 방향: '+TX.EL[yE].dir+'</h3>'+(tgtDeg===null?'<p>토가 용신이라 멀리 옮기기보다 지금 생활권 안에서 옮기는 것이 좋습니다.</p>':'')+list(tgtDeg)+'</div>'+
-  '<div><h3>2순위 · 희신 '+EL[hE]+'('+ELK[hE]+') 방향: '+TX.EL[hE].dir+'</h3>'+list(tgt2)+'<p class="note">'+EL[giE]+'('+ELK[giE]+') 방향인 '+TX.EL[giE].dir+'은 용신을 누르는 쪽이라 되도록 피하세요.</p></div>'+
-  '<div><h3>2027년 이사 체크</h3><p>2027 정미년의 <b>대장군 방위는 동쪽</b>, <b>삼살 방위는 서쪽</b>입니다. 전통적으로 이 해에는 두 방향으로의 이사·큰 공사를 꺼립니다.'+(['동','북동','남동'].includes(dname(tgtDeg))||['서','북서','남서'].includes(dname(tgtDeg))?' 좋은 방향이 이 방위와 겹치니, 2027년에는 2순위 방향을 쓰거나 2028년으로 미루는 것을 권합니다.':'')+'</p>'+(sam?'<p>'+BR[P.y.b]+'띠라 2027년은 '+sam+'입니다. 큰 이동은 신중히 하되, 마무리의 해라 지나치게 걱정할 필요는 없습니다.</p>':'')+
-  '<p><b>이사하기 좋은 달(음력):</b> '+goodM.map(o=>o.n+'월').join(', ')+'</p>'+goodM.map(o=>'<p class="note">음력 '+o.n+'월 손 없는 날: '+sonDays(o)+'</p>').join('')+'</div></div></div></section>');
+ M.move={line:(tgtDeg===null?'이사는 '+(home?esc(home.n)+' ':'지금 ')+'생활권 안에서 가까이 옮기는 것이 좋습니다':'이사는 '+(home?esc(home.n)+'에서 ':'')+dname(tgtDeg)+'쪽이 좋습니다'),
+  note:(home?'기준: '+esc(home.n)+(v.home==='same'||!home.city&&homeCity?' (위 입력의 현재 사는 곳에서 구·군까지 고르면 더 정확해집니다)':''):'해외 출생은 현재 사는 곳을 고르면 지역을 추천합니다'),
+  a:{t:'1순위 · 용신 '+EL[yE]+'('+ELK[yE]+') 방향: '+TX.EL[yE].dir,s:'',b:(tgtDeg===null?'<p>토가 용신이라 멀리 옮기기보다 지금 생활권 안에서 옮기는 것이 좋습니다.</p>':'')+list(tgtDeg)},
+  b:{t:'2순위 · 희신 '+EL[hE]+'('+ELK[hE]+') 방향: '+TX.EL[hE].dir,s:'',b:list(tgt2)+'<p class="note">'+EL[giE]+'('+ELK[giE]+') 방향인 '+TX.EL[giE].dir+'은 용신을 누르는 쪽이라 되도록 피하세요.</p>'},
+  c:itm('2027년 이사 체크',['2027 정미년의 <b>대장군 방위는 동쪽</b>, <b>삼살 방위는 서쪽</b>입니다. 전통적으로 이 해에는 두 방향으로의 이사·큰 공사를 꺼립니다.'+(['동','북동','남동'].includes(dname(tgtDeg))||['서','북서','남서'].includes(dname(tgtDeg))?' 좋은 방향이 이 방위와 겹치니, 2027년에는 2순위 방향을 쓰거나 2028년으로 미루는 것을 권합니다.':'')]
+   .concat(sam?[BR[P.y.b]+'띠라 2027년은 '+sam+'입니다. 큰 이동은 신중히 하되, 마무리의 해라 지나치게 걱정할 필요는 없습니다.']:[])
+   .concat(['<b>이사하기 좋은 달(음력):</b> '+goodM.map(o=>o.n+'월').join(', ')]),'',goodM.map(o=>'<p class="note">음력 '+o.n+'월 손 없는 날: '+sonDays(o)+'</p>').join(''))};
  // 신살
  const names=[];ss.forEach((a,i)=>a.forEach(n=>{let o=names.find(x=>x.n===n);if(!o){o={n,at:[]};names.push(o)}o.at.push(cols[i][0])}));
- out.push('<section class="band alt" id="shinsal"><div class="wrap"><h2>'+(names.length?'명식에 '+names.length+'가지 신살이 있습니다':'두드러진 신살이 없습니다')+'</h2><p class="note">공망: '+r.ss.gm.map(b=>BR[b]+'('+BRK[b]+')').join(', ')+' · 신살은 기둥의 성향을 더하는 보조 지표입니다.</p><div class="ssl">'+
-  names.map(o=>'<div class="panel card"><h3>'+o.n+'<span>'+o.at.join(', ')+'</span></h3><p style="margin:0">'+SSD[o.n]+'</p></div>').join('')+'</div></div></section>');
+ M.nStar=names.length;
+ M.D.star={line:names.length?'명식에 '+names.length+'가지 신살이 있습니다':'두드러진 신살이 없습니다',pre:'<p class="note">공망: '+r.ss.gm.map(b=>BR[b]+'('+BRK[b]+')').join(', ')+' · 신살은 기둥의 성향을 더하는 보조 지표입니다.</p>',
+  items:names.map(o=>itm(o.n+'<span class="ats">'+o.at.join(', ')+'</span>',[SSD[o.n]]))};
  // 대운
  const cur=r.dy.filter(d=>d.year<=2027).pop();
  const dyH=r.dy.map(d=>'<div class="d'+(d===cur?' now':'')+'"><small>'+d.age+'세</small><span class="gl2" style="color:'+cv(SEL[d.s])+'">'+ST[d.s]+'</span><span class="gl2" style="color:'+cv(BEL[d.b])+'">'+BR[d.b]+'</span><small>'+tg(ds,d.s)+'</small><small>'+d.year+'~</small></div>').join('');
  const drow=r.dy.slice(0,9).map(d=>{const g1=tg(ds,d.s),g2=tg(ds,HID[d.b][HID[d.b].length-1]),sc=domScore([[g1,1],[g2,1]],sex);if(mod(d.b-dayB,12)===6){sc[7]-=0.8;sc[1]-=0.3}
   const idx=sc.map((s,i)=>[s,i]).sort((a,b)=>b[0]-a[0]),up=idx.slice(0,2).filter(x=>x[0]>0).map(x=>TX.DOMAINS[x[1]]),dn=idx[idx.length-1];
-  return'<tr'+(d===cur?' class="now"':'')+'><td><b>'+d.age+'~'+(d.age+9)+'세</b><br><span class="note">'+d.year+'~'+(d.year+9)+'</span></td><td><span class="han" style="font-size:20px">'+gz(d)+'</span> '+g1+'·'+g2+'</td><td>'+DTG[g1]+(mod(d.b-dayB,12)===6?' 일지와 충이라 이사·가정의 변동이 큽니다.':'')+'<br><span class="note">12운성 '+uns(ds,d.b)+' · '+TX.UNSM[uns(ds,d.b)]+'</span></td><td>'+(up.length?up.join(', ')+' 상승':'—')+(dn[0]<0?'<br><span style="color:var(--warn)">'+TX.DOMAINS[dn[1]]+' 주의</span>':'')+'</td></tr>'}).join('');
- out.push('<section class="band" id="luck"><div class="wrap"><h2>'+(cur?cur.age+'세부터 '+gz(cur)+' 대운을 지나고 있습니다':'아직 첫 대운이 시작되기 전입니다')+'</h2><p class="note">'+(r.fwd?'순행':'역행')+' 대운 · 대운수 '+r.su+' (생일에서 '+(r.fwd?'다음':'지난')+' 절입까지 '+r.days.toFixed(1)+'일 ÷ 3) · 나이는 만 나이 기준, 시작 연도는 근사값입니다.</p><div class="dy" tabindex="0" aria-label="대운 목록">'+dyH+'</div>'+
-  '<div class="scroll" style="margin-top:16px"><table class="dt stack"><thead><tr><th>나이</th><th>대운</th><th>흐름</th><th>분야</th></tr></thead><tbody>'+drow+'</tbody></table></div></div></section>');
+  const fx=(up.length?up.join(', ')+' 상승':'')+(dn[0]<0?(up.length?' · ':'')+'<span style="color:var(--warn)">'+TX.DOMAINS[dn[1]]+' 주의</span>':'');
+  return{now:d===cur,t:'<b>'+d.age+'~'+(d.age+9)+'세</b>'+(d===cur?'<span class="nowt">지금</span>':''),s:d.year+'~'+(d.year+9)+' · <span class="han">'+gz(d)+'</span> '+g1+'·'+g2,
+   b:'<p>'+DTG[g1]+(mod(d.b-dayB,12)===6?' 일지와 충이라 이사·가정의 변동이 큽니다.':'')+'</p><p class="note">12운성 '+uns(ds,d.b)+' · '+TX.UNSM[uns(ds,d.b)]+'</p>'+(fx?'<p>'+fx+'</p>':'')}});
+ M.dyNow=drow.findIndex(o=>o.now);
+ M.curDy=cur?cur.age+'세부터 '+gz(cur):r.dy[0].age+'세부터 '+gz(r.dy[0]);
+ M.D.luck={line:cur?cur.age+'세부터 '+gz(cur)+' 대운을 지나고 있습니다':'아직 첫 대운이 시작되기 전입니다',
+  pre:'<p class="note">'+(r.fwd?'순행':'역행')+' 대운 · 대운수 '+r.su+' (생일에서 '+(r.fwd?'다음':'지난')+' 절입까지 '+r.days.toFixed(1)+'일 ÷ 3) · 나이는 만 나이 기준, 시작 연도는 근사값입니다.</p><div class="dy" tabindex="0" aria-label="대운 목록">'+dyH+'</div>',
+  items:drow,open:Math.max(0,M.dyNow)};
  // 2027 세운
  const gods=[[yg,1],[ybg,1]];if(cur){gods.push([tg(ds,cur.s),0.6]);gods.push([tg(ds,HID[cur.b][HID[cur.b].length-1]),0.6])}
  const S=domScore(gods,sex),note=TX.DOMAINS.map(()=>[]);let mov=TX.MOVE[TX.TGO.indexOf(yg)]+TX.MOVE[TX.TGO.indexOf(ybg)];
@@ -274,9 +289,9 @@ function render(r,v){
  const ygr=tgr(ds,3),bgr=tgr(ds,HID[7][2]);
  note[3].unshift(mov>=3?'올해는 자리 변동 가능성이 높습니다.':mov>=2?'움직일 기회가 한두 번 찾아옵니다.':'변동보다 지금 자리를 다지는 해입니다.');
  const rel=[];if(ds===8)rel.push('일간 壬과 丁이 합하여 계약과 인연이 맺어지는 해입니다.');if(ds===9)rel.push('일간 癸와 丁이 충하여 감정적으로 부딪히는 일을 경계하세요.');
- out.push('<section class="band alt" id="y2027"><div class="wrap"><h2>2027년, '+yg+'의 해: '+YTG[yg].split('.')[0]+'</h2>'+
-  '<div class="panel yr"><div style="text-align:center"><span class="gl2 han" style="color:var(--w1);font-size:46px">丁</span><span class="gl2 han" style="color:var(--w2);font-size:46px">未</span><small class="note">정미년</small></div><div><h3>천간 '+yg+' · 지지 '+ybg+' · 12운성 '+u27+'</h3><p>'+YTG[yg]+'</p><p>'+(ybg!==yg?'땅의 기운(未)은 '+ybg+'로 작용합니다. '+YTG[ybg].split('.')[0]+'.':'')+(cur?' 지금 대운 '+gz(cur)+'('+tg(ds,cur.s)+')과 함께 '+(tgr(ds,cur.s)===ygr?'같은 성격의 기운이 겹쳐 그 특징이 더욱 뚜렷합니다.':'두 기운이 함께 작용합니다.'):'')+' 몸의 기운은 '+u27+'('+TX.UNSM[u27]+')의 상태입니다.</p>'+(rel.length?'<p>'+rel.join(' ')+'</p>':'')+'</div></div>'+
-  '<div class="ssl" style="margin-top:16px">'+TX.DOMAINS.map((n,i)=>{const gi=gradeI(S[i]),t=[TX.YD[i][ygr]];if(bgr!==ygr)t.push(TX.YD[i][bgr]);return'<div class="panel card dc"><h3>'+n+chip(gi)+'</h3>'+note[i].concat(t).map(x=>'<p>'+x+'</p>').join('')+'</div>'}).join('')+'</div></div></section>');
+ M.y27Line='2027년, '+yg+'의 해: '+YTG[yg].split('.')[0];
+ M.yr=  '<div class="panel yr"><div style="text-align:center"><span class="gl2 han" style="color:var(--w1);font-size:46px">丁</span><span class="gl2 han" style="color:var(--w2);font-size:46px">未</span><small class="note">정미년</small></div><div><h3>천간 '+yg+' · 지지 '+ybg+' · 12운성 '+u27+'</h3><p>'+YTG[yg]+'</p><p>'+(ybg!==yg?'땅의 기운(未)은 '+ybg+'로 작용합니다. '+YTG[ybg].split('.')[0]+'.':'')+(cur?' 지금 대운 '+gz(cur)+'('+tg(ds,cur.s)+')과 함께 '+(tgr(ds,cur.s)===ygr?'같은 성격의 기운이 겹쳐 그 특징이 더욱 뚜렷합니다.':'두 기운이 함께 작용합니다.'):'')+' 몸의 기운은 '+u27+'('+TX.UNSM[u27]+')의 상태입니다.</p>'+(rel.length?'<p>'+rel.join(' ')+'</p>':'')+'</div></div>';
+ M.Y=TX.DOMAINS.map((n,i)=>{const gi=gradeI(S[i]),t=[TX.YD[i][ygr]];if(bgr!==ygr)t.push(TX.YD[i][bgr]);return{n,gi,arr:note[i].concat(t)}});
  // 토정비결
  const T=r.tj,tri=TRI[T.up],months=T.months,grpDay=[8,0,4].includes(dayB)?0:[2,6,10].includes(dayB)?1:[5,9,1].includes(dayB)?2:3;
  const CY=[[1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[2,6],[5,3],[5,3]][ds];
@@ -291,64 +306,206 @@ function render(r,v){
  const chart=sc.map(o=>{const gi=gradeOf(o.score),hgt=Math.abs(o.score)/mx*50;return'<div class="col" style="--g:'+MG[gi][1]+'" title="'+o.n+'월 '+MG[gi][0]+'"><i style="'+(o.score>=0?'bottom:50%':'top:50%')+';height:'+Math.max(2,hgt)+'%"></i></div>'}).join('');
  const best=sc.reduce((a,b)=>b.score>a.score?b:a),worst=sc.reduce((a,b)=>b.score<a.score?b:a);
  const mg=sc.map(o=>{const gi=gradeOf(o.score),G=MG[gi],t=G[2][(o.n*7+T.up+T.mid+T.low)%5];return'<div class="mo" style="--g:'+G[1]+'"><span class="gd">'+G[0]+'</span><b>음력 '+o.n+'월</b> <span class="note">'+ST[o.s]+BR[o.b]+' · 양력 '+o.start[1]+'/'+o.start[2]+'~</span><p style="margin:4px 0 0;font-size:15px">'+t+' '+MTG[o.gname]+(o.ex.length?' '+o.ex.join(' '):'')+'</p></div>'}).join('');
- out.push('<section class="band" id="tojeong"><div class="wrap"><h2>2027 토정비결 '+T.up+T.mid+T.low+'괘: '+tri[1]+'의 해, '+MIDT[T.mid][0]+'에 운이 오릅니다</h2><div class="tj"><div>'+
-  '<div class="gua"><span>'+T.up+'</span><span>'+T.mid+'</span><span>'+T.low+'</span></div>'+
-  '<table class="calc"><tr><td>상괘 = (2027년 나이 '+T.age+'세 + 태세수 丁未 '+T.tae+') ÷ 8의 나머지</td><td>'+T.up+'</td></tr>'+
-  '<tr><td>중괘 = (2027년 음력 '+T.lm+'월 날수 '+T.mlen+'일 + 월건수 '+ST[T.mst]+BR[T.mbr]+' '+T.wol+') ÷ 6의 나머지</td><td>'+T.mid+'</td></tr>'+
-  '<tr><td>하괘 = (생일 음력 '+r.lun.d+'일 + 일진수 '+ST[T.dix%10]+BR[T.dix%12]+' '+T.il+') ÷ 3의 나머지</td><td>'+T.low+'</td></tr></table>'+
-  '<p class="note" style="margin-top:8px">나머지가 0이면 8·6·3으로 셉니다. 나이는 음력 '+T.lunY+'년생 기준 세는 나이, 일진은 2027년 음력 '+T.lm+'월 '+T.dd+'일('+T.dJ[1]+'/'+T.dJ[2]+')입니다.'+(T.dd<r.lun.d?' 그해 그 달에 '+r.lun.d+'일이 없어 그믐날로 셉니다.':'')+'</p>'+
-  '<h3 style="margin-top:16px">월별 흐름</h3><div class="chart" aria-label="월별 운세 막대">'+chart+'</div><div class="clab">'+sc.map(o=>'<span>'+o.n+'</span>').join('')+'</div><p class="note">음력 월 기준 · 가장 좋은 달 '+best.n+'월, 조심할 달 '+worst.n+'월</p></div>'+
-  '<div><h3>'+tri[0]+' · '+tri[1]+'</h3><p>'+tri[2]+'</p><p>'+MIDT[T.mid][1]+' '+LOWT[T.low]+'</p><div class="dom">'+tri.slice(3).map(d=>'<div><b>'+d[0]+'</b>'+d[1]+'</div>').join('')+'</div></div></div>'+
-  '<div class="mgrid">'+mg+'</div></div></section>');
- return out.join('');
+ M.tj={line:'2027 토정비결 '+T.up+T.mid+T.low+'괘: '+tri[1]+'의 해, '+MIDT[T.mid][0]+'에 운이 오릅니다',
+  pre:'<div class="gua" aria-label="괘 '+T.up+T.mid+T.low+'"><span>'+T.up+'</span><span>'+T.mid+'</span><span>'+T.low+'</span></div>',
+  items:[itm(tri[0]+' · '+tri[1],[tri[2],MIDT[T.mid][1]+' '+LOWT[T.low]]),
+   {t:tri.slice(3).map(d=>d[0]).join(' · '),s:'',b:'<div class="dom">'+tri.slice(3).map(d=>'<div><b>'+d[0]+'</b>'+d[1]+'</div>').join('')+'</div>'},
+   {t:'월별 흐름',s:'음력 월 기준 · 가장 좋은 달 '+best.n+'월, 조심할 달 '+worst.n+'월',b:'<div class="chart" aria-label="월별 운세 막대">'+chart+'</div><div class="clab">'+sc.map(o=>'<span>'+o.n+'</span>').join('')+'</div>'},
+   {t:'12달 풀이',s:'',b:'<div class="mgrid">'+mg+'</div>'},
+   {t:'괘를 셈하는 법',s:'',b:'<table class="calc"><tr><td>상괘 = (2027년 나이 '+T.age+'세 + 태세수 丁未 '+T.tae+') ÷ 8의 나머지</td><td>'+T.up+'</td></tr>'+
+    '<tr><td>중괘 = (2027년 음력 '+T.lm+'월 날수 '+T.mlen+'일 + 월건수 '+ST[T.mst]+BR[T.mbr]+' '+T.wol+') ÷ 6의 나머지</td><td>'+T.mid+'</td></tr>'+
+    '<tr><td>하괘 = (생일 음력 '+r.lun.d+'일 + 일진수 '+ST[T.dix%10]+BR[T.dix%12]+' '+T.il+') ÷ 3의 나머지</td><td>'+T.low+'</td></tr></table>'+
+    '<p class="note" style="margin-top:8px">나머지가 0이면 8·6·3으로 셉니다. 나이는 음력 '+T.lunY+'년생 기준 세는 나이, 일진은 2027년 음력 '+T.lm+'월 '+T.dd+'일('+T.dJ[1]+'/'+T.dJ[2]+')입니다.'+(T.dd<r.lun.d?' 그해 그 달에 '+r.lun.d+'일이 없어 그믐날로 셉니다.':'')+'</p>'}]};
+ // 분야 상세: 타고난 모습 = 지금 '평생의 분야별 운' 카드, 2027·10년 흐름 = 지금 '2027 운세' 분야 칸
+ const lifeTop='<p class="note"><b>평생의 분야별 운</b> · 원국(타고난 여덟 글자)으로 본 기본 성향입니다. 해마다의 흐름은 아래 대운과 2027년 운세를 함께 보세요.</p>';
+ const lf=n=>itm(n,M.L9[n]),yi=i=>{const o=M.Y[i];return itm(o.n+chip(o.gi),o.arr)},lo=(...a)=>Math.max(...a.map(i=>M.Y[i].gi));
+ const ly=M.dyNow>=0?drow.slice(M.dyNow,M.dyNow+2):[];
+ Object.assign(M.D,{
+  work:{tag:lo(2,3),pre:lifeTop,items:[lf('직장·승진'),lf('이직·창업')],y27:[yi(2),yi(3)].concat(ly)},
+  money:{tag:lo(0),pre:lifeTop,items:[lf('재물·투자')],y27:[yi(0)]},
+  love:{tag:lo(7),pre:lifeTop,items:[lf('부부·가정')],y27:[yi(7),yi(8)]},
+  kids:{tag:lo(5),pre:lifeTop,items:[lf('자녀')],y27:[yi(5)]},
+  health:{tag:lo(4),pre:lifeTop,items:[lf('건강')],y27:[yi(4)]},
+  move:{line:M.move.line,tag:lo(1,6),pre:lifeTop+'<p class="note">'+M.move.note+'</p>',items:[lf('부동산·이사'),lf('해외·이동'),M.move.a,M.move.b],y27:[yi(1),yi(6),M.move.c]},
+  later:{pre:lifeTop,items:[lf('노후·말년')]}});
+ return M;
 }
-// 저장한 사주
+// 저장한 사주 — 키와 모양({name,v,t})은 그대로 둔다. 사람 탭·사람 화면은 먼저 저장한 사람이 왼쪽(위)에 오도록, 배열은 두고 그릴 때만 t로 정렬한다
 const SK='saju-saved-v1';
 const loadS=()=>{try{const a=JSON.parse(localStorage.getItem(SK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const storeS=a=>{try{localStorage.setItem(SK,JSON.stringify(a));return true}catch(e){return false}};
-const p2=n=>String(n).padStart(2,'0');
 const sumTxt=v=>(v.cal==='solar'?'':v.cal==='leap'?'음(윤) ':'음 ')+v.y+'.'+v.m+'.'+v.d+' '+hhTxt(v)+' · '+(v.sex==='M'?'남':'여');
-const same=(a,b)=>IDS.every(k=>String(a[k])===String(b[k]))&&(a.corr!==false)===(b.corr!==false);
-const smsg=t=>{$('smsg').textContent=t};
-function drawSaved(){
- const a=loadS(),cur=read();
- $('slist').innerHTML=a.map((o,i)=>'<li'+(same(o.v,cur)?' class="on"':'')+'><button type="button" class="sl" data-i="'+i+'"><b>'+esc(o.name)+'</b><small>'+esc(sumTxt(o.v))+'</small></button><button type="button" class="sx" data-x="'+i+'" aria-label="'+esc(o.name)+' 삭제">×</button></li>').join('');
-}
-$('sbtn').addEventListener('click',()=>{
- const a=loadS(),v=read();let name=$('sname').value.trim();
- if(!name)name='사주 '+(a.length+1);
- const i=a.findIndex(o=>o.name===name);
- if(i>=0)a[i]={name,v,t:Date.now()};else a.unshift({name,v,t:Date.now()});
- if(storeS(a)){smsg('「'+name+'」'+(i>=0?' 내용을 바꿔 저장했습니다.':' 저장했습니다. 아래 목록에서 언제든 다시 불러올 수 있습니다.'));$('sname').value=name}
- else smsg('저장하지 못했습니다. 브라우저의 사이트 데이터 저장이 꺼져 있는지 확인해 주세요.');
- drawSaved();
+// 경도·오프셋 칸은 해외 입력일 때만 계산에 쓰이므로 그때만 비교한다(링크로 시작한 예전 저장값은 이 칸이 비어 있기도 하다)
+const same=(a,b)=>IDS.every(k=>(k==='clon'||k==='ctz')&&a.place!=='custom'&&b.place!=='custom'||String(a[k])===String(b[k]))&&(a.corr!==false)===(b.corr!==false);
+const byT=a=>a.map((o,i)=>({o,i})).sort((x,y)=>(x.o.t||0)-(y.o.t||0));
+// 이름 뒤 조사: 받침 있으면 a, 없으면 b, 한글이 아니면 a(b)
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<11172?(c%28?a:b):a+'('+b+')'};
+
+// 지금 보고 있는 사람. src: saved(저장 목록) · link(링크로 연 사주) · last(저장 안 한 마지막 입력) · example(처음 방문 예시)
+const NOW={v:null,M:null,src:'',name:null};
+const TEMP={link:'링크로 연 사주',last:'저장 안 한 사주',example:'예시'};
+const nm=()=>NOW.src==='example'?null:NOW.name;
+const label=()=>NOW.src==='saved'?NOW.name:TEMP[NOW.src]||null;
+function setPerson(v,src,name){
+ fillF(v);v=read();const c=calcV(v);if(c.err)return c.err;
+ const o=src==='example'?null:loadS().find(x=>same(x.v,v));if(o){src='saved';name=o.name}
+ Object.assign(NOW,{v,M:c.M,src,name:name||null});
+ if(src==='saved')try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+ return null}
+
+// ── 화면 나누기: 쿼리(?y=…)는 누구의 사주, 해시(#/…)는 어느 화면 ──
+const HUB=[['nature','性','타고난 성향'],['work','職','일과 직장'],['money','財','재물'],['love','緣','인연과 가정'],['kids','子','자녀'],['health','健','건강'],['move','移','이사와 이동'],['later','老','노후'],['luck','運','10년 흐름'],['fill','氣','채울 기운'],['star','星','타고난 별(신살)']];
+const HK=HUB.map(x=>x[0]),PAGES=['2027','tojeong','chart','saved','people','add','edit'];
+// 예전 한 페이지 메뉴·북마크의 구역 주소
+const OLDH={myeongsik:'chart',nature:'nature',fill:'fill',life:'',move:'move',shinsal:'star',luck:'luck',y2027:'2027',tojeong:'tojeong'};
+// 2027 분야(TX.DOMAINS 순서) → 그 분야를 품은 상세
+const DKEY=['money','move','work','work','health','kids','move','love','love'];
+const TTL={'':'홈','2027':'2027 운세',tojeong:'토정비결',chart:'명식과 읽는 법',saved:'보관함',people:'사람',add:'사람 추가',edit:'고치기'};
+HUB.forEach(([k,,t])=>TTL[k]=t);
+let SCR=null,hubY=0,first=true,shownH='';
+history.scrollRestoration='manual';
+// 지금 해시를 [화면, 탭]으로. 예전 주소·없는 주소는 새 주소로 바꿔 적는다(기록은 쌓지 않음)
+function where(){
+ const h=decodeURIComponent(location.hash.slice(1));let a='',b='';
+ if(h&&h[0]!=='/')a=OLDH[h]!=null?OLDH[h]:'';
+ else if(h.length>1){[a,b='']=h.slice(1).split('/');
+  if(HK.includes(a)){if(b!=='2027'||!NOW.M||!NOW.M.D[a].y27)b=''}
+  else if(!PAGES.includes(a)){a='';b=''}else b=''}
+ const want='#/'+a+(b?'/'+b:'');
+ if(location.hash!==want)history.replaceState(history.state,'',want);
+ return[a,b]}
+// 뒤로 가기 깊이 2단: 허브에서 나갈 때만 기록을 쌓고, 그 밖의 이동은 바꿔치기. 그래서 뒤로 가기 한 번이면 허브로 온다
+function go(h){
+ if(h==='#/'){if(history.state&&history.state.d&&SCR&&SCR[0]!==''){history.back();return}history.replaceState(null,'',h)}
+ else if(SCR&&SCR[0]===''){hubY=scrollY;history.pushState({d:1},'',h)}
+ else history.replaceState(history.state,'',h);
+ show()}
+function show(){
+ let [a,b]=where();
+ const to=x=>{a=x;b='';history.replaceState(history.state,'','#/'+x)};
+ if(!NOW.M&&!['add','people','saved'].includes(a))to('add');   // 처음 방문: 입력 화면부터
+ if(a==='edit'&&NOW.src!=='saved')to('add');
+ // 저장된 사람·예시로 바뀌었으면 주소의 사람 쿼리를 지운다(새로고침해도 지금 사람으로 열리게)
+ if(location.search&&NOW.src!=='link')history.replaceState(history.state,'',location.pathname+location.hash);
+ const wasHub=SCR&&SCR[0]==='',isF=a==='add'||a==='edit';SCR=[a,b];
+ $('vform').hidden=!isF;$('out').hidden=isF;
+ if(isF)viewForm(a);
+ else{$('out').innerHTML=a===''?viewHub():HK.includes(a)?viewDetail(a,b):a==='2027'?view2027():a==='tojeong'?viewTj():a==='chart'?viewChart():a==='saved'?viewSaved():viewPeople();hanWrap($('out'))}
+ document.body.dataset.v=a===''?'hub':HK.includes(a)||['2027','tojeong','chart'].includes(a)?'d':'p';
+ // 메뉴 현재 표시: 상세·토정비결·명식은 홈 아래, 입력 화면은 사람 아래로 친다
+ const mk=HK.includes(a)||a==='tojeong'||a==='chart'?'':isF?'people':a;
+ document.querySelectorAll('.menu a').forEach(x=>{const on=x.dataset.m===mk;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
+ document.title=TTL[a]+(label()?' · '+label():'')+' — 써니사주';
+ scrollTo(0,a===''?(wasHub?scrollY:hubY):0);
+ // 상세 칩 줄: 지금 항목이 보이게 칩 줄만 옆으로 민다(페이지는 움직이지 않음)
+ const cr=document.querySelector('.chips'),on=cr&&cr.querySelector('.on');
+ if(on&&cr.scrollWidth>cr.clientWidth)cr.scrollLeft=on.offsetLeft-(cr.clientWidth-on.offsetWidth)/2;
+ if(!first){const h1=document.querySelector(isF?'#vform h1':'#out h1');if(h1)h1.focus({preventScroll:true})}
+ first=false;shownH=location.href}
+
+// ── 화면 조각 ──
+const gdot=gi=>'<i class="dot" style="background:'+TX.GRADE3[gi][1]+'"></i>';
+const gtag=gi=>'<span class="gt">'+gdot(gi)+'2027 '+TX.GRADE3[gi][0]+'</span>';
+// 펼침 항목 목록: 제목 줄은 button(aria-expanded), 여러 개를 함께 펼칠 수 있다. 본문이 없는 항목은 누를 것 없이 그대로 보인다
+function acc(items,open){return'<div class="acc">'+items.map((o,i)=>{const id='ap'+i,op=i===open,hd='<span class="at">'+o.t+'</span>'+(o.s?'<span class="as">'+o.s+'</span>':'');
+ if(!o.b)return'<div class="ai st"><h3 class="ah">'+hd+'</h3></div>';
+ return'<div class="ai'+(op?' open':'')+'"><h3><button type="button" class="ah" aria-expanded="'+op+'" aria-controls="'+id+'">'+hd+'<span class="chev" aria-hidden="true"></span></button></h3><div class="ab" id="'+id+'"'+(op?'':' hidden')+'>'+o.b+'</div></div>'}).join('')+'</div>'}
+const whoChip=()=>'<span class="who">'+(NOW.src==='example'?'예시 사주':nm()?esc(nm())+'의 사주':TEMP[NOW.src])+'</span>';
+const dtop='<div class="dtop"><a class="back" href="#/">← 홈</a><button type="button" class="cp" data-copy aria-label="이 화면 링크 복사">링크 복사</button></div>';
+const BASIS=()=>'<details class="basis"><summary>계산 기준</summary>'+$('basis').innerHTML+'</details>';
+function viewHub(){
+ const M=NOW.M,P=M.P,v=NOW.v,a=loadS(),n=nm(),me=n==='나',T=M.r.tj,tri=TRI[T.up];
+ const tabs='<div class="ptabs" role="group" aria-label="사람 고르기">'+(NOW.src!=='saved'?'<span class="on" aria-current="true">'+TEMP[NOW.src]+'</span>':'')+
+  byT(a).map(({o,i})=>{const on=NOW.src==='saved'&&o.name===NOW.name;return'<button type="button" data-pi="'+i+'"'+(on?' class="on" aria-current="true"':'')+'>'+esc(o.name)+'</button>'}).join('')+'<a href="#/add">+ 사람 추가</a></div>';
+ const cal=v.cal==='solar'?'양력':v.cal==='leap'?'음력 윤달':'음력';
+ const cell=(lab,q,day)=>'<span class="mc'+(day?' on':'')+'"><small>'+lab+'</small>'+(q?'<b class="han" style="color:'+cv(SEL[q.s])+'">'+ST[q.s]+'</b><b class="han" style="color:'+cv(BEL[q.b])+'">'+BR[q.b]+'</b>':'<em>모름</em>')+'</span>';
+ const sum='<section class="panel sum"><p class="dl">'+v.y+'년 '+v.m+'월 '+v.d+'일 '+M.timeTxt+' · '+cal+' · '+(v.sex==='M'?'남':'여')+' · '+esc(M.place)+'</p>'+
+  '<div class="sh"><h1 tabindex="-1">'+M.title+'</h1><span class="dsc han" style="--c:'+cv(M.dE)+'">'+ST[M.ds]+'</span></div>'+
+  '<a class="mini" href="#/chart" aria-label="명식표 자세히 보기">'+cell('시',P.h)+cell('일',P.d,1)+cell('월',P.m)+cell('년',P.y)+'</a>'+
+  '<a class="btn wide" href="#/nature">'+(me?'내 ':n?esc(n)+' ':'')+'사주 풀이 보기</a></section>'+
+  (NOW.src!=='saved'?'<p class="note unsv">저장하지 않은 사주예요. <a href="#/add">이 사람 저장</a></p>':'');
+ const band='<a class="kband" href="#/2027">2027 정미년'+(me?', 내':n?', '+esc(n):'')+' 운세가 나왔어요 →</a>';
+ const duo='<div class="duo"><a class="panel one" href="#/2027"><span class="lab">2027 한 줄</span><span class="ot">'+YTG[M.yg].split('.')[0]+'. 토정비결로는 '+tri[1]+'의 해예요.</span></a>'+
+  '<a class="deep" href="#/tojeong"><small>2027 토정비결</small><b>'+T.up+T.mid+T.low+'괘</b><span>'+tri[1]+'의 해</span></a></div>';
+ const one=k=>{const d=M.D[k];return d.tag!=null?gdot(d.tag)+'2027 '+TX.GRADE3[d.tag][0]:{nature:'나를 이루는 기질',luck:M.curDy,fill:'채울 기운 '+EL[M.yE]+'('+ELK[M.yE]+')',star:M.nStar?'별 '+M.nStar+'가지':'두드러진 신살 없음',later:'노후·말년'}[k]};
+ const cards='<div class="cards">'+HUB.map(([k,h,t])=>'<a class="hc" href="#/'+k+'"><span class="hi han">'+h+'</span><b>'+t+'</b><small>'+one(k)+'</small></a>').join('')+'</div>';
+ return'<div class="hub"><div class="hl">'+tabs+sum+band+duo+'</div><div class="hr"><h2>무엇이 궁금하세요?</h2>'+cards+'</div></div>'}
+function viewDetail(k,b){
+ const d=NOW.M.D[k],y=b==='2027'&&d.y27,i=HK.indexOf(k),nx=HUB[(i+1)%HUB.length];
+ const seg=d.y27?'<div class="seg" role="group" aria-label="풀이 고르기"><a href="#/'+k+'"'+(y?'':' class="on" aria-current="page"')+'>타고난 모습</a><a href="#/'+k+'/2027"'+(y?' class="on" aria-current="page"':'')+'>2027·10년 흐름</a></div>':'';
+ const line=d.line||d.tag!=null?'<p class="dline">'+(d.line?'<span>'+d.line+'</span>':'')+(d.tag!=null?gtag(d.tag):'')+'</p>':'';
+ const chips='<nav class="chips" aria-label="다른 항목">'+HUB.map(([x,,t])=>'<a href="#/'+x+'"'+(x===k?' class="on" aria-current="page"':'')+'>'+t+'</a>').join('')+'</nav>';
+ return'<div class="dv">'+dtop+'<div class="dg2"><div class="dhead"><h1 tabindex="-1">'+TTL[k]+'</h1>'+whoChip()+'</div>'+chips+
+  '<div class="dbody">'+line+seg+(y?'':d.pre||'')+acc(y?d.y27:d.items,y?0:d.open||0)+'<a class="nextb" href="#/'+nx[0]+'">다음 항목 · '+nx[2]+' →</a></div></div></div>'}
+// 2027 운세·토정비결·명식: 상세 틀에서 칩 줄과 '다음 항목'만 뺀 화면
+const plain=(t,line,body,wide)=>'<div class="dv'+(wide?' wide':'')+'">'+dtop+'<div class="dg2 solo"><div class="dhead"><h1 tabindex="-1">'+t+'</h1>'+whoChip()+'</div><div class="dbody">'+(line?'<p class="dline"><span>'+line+'</span></p>':'')+body+'</div></div></div>';
+const view2027=()=>{const M=NOW.M;return plain('2027 정미년',M.y1,acc([{t:'올해의 큰 흐름',s:M.y27Line,b:M.yr}].concat(M.Y.map((o,i)=>itm(o.n+chip(o.gi),o.arr,'','<p><a class="more" href="#/'+DKEY[i]+'/2027">이 분야 자세히 보기 →</a></p>'))),0))};
+const viewTj=()=>{const t=NOW.M.tj;return plain('토정비결',t.line,t.pre+acc(t.items,0))};
+const viewChart=()=>plain('명식과 읽는 법','',NOW.M.chart+BASIS(),1);
+// 보관함(★)은 3단계. 메뉴 자리만 먼저 둔다
+const viewSaved=()=>'<div class="pv"><h1 tabindex="-1">'+(nm()?esc(nm())+'의 보관함':'보관함')+'</h1><p class="note">풀이를 사람별로 담아 두는 보관함은 준비 중이에요.</p></div>';
+function viewPeople(){const a=loadS();
+ return'<div class="pv"><h1 tabindex="-1">사람</h1><a class="btn" href="#/add">+ 사람 추가</a>'+
+  (a.length?'<ul class="plist">'+byT(a).map(({o,i})=>'<li'+(NOW.src==='saved'&&o.name===NOW.name?' class="on"':'')+'><div><b>'+esc(o.name)+'</b><small>'+esc(sumTxt(o.v))+'</small></div><div class="pact">'+
+   [['see','보기'],['edit','고치기'],['link','링크 복사'],['del','삭제']].map(([x,t])=>'<button type="button" data-act="'+x+'" data-i="'+i+'" aria-label="'+esc(o.name)+' '+t+'">'+t+'</button>').join('')+'</div></li>').join('')+'</ul>':'<p class="note">아직 저장한 사람이 없어요.</p>')+
+  BASIS()+'</div>'}
+// 입력 화면: 폼은 index.html 에 그대로 두고 보였다 숨겼다 한다(시진 선택·시주 안내 접기 포함)
+let fmode='add';
+function viewForm(a){fmode=a;const fresh=!NOW.M,n=loadS().length;
+ $('fh').textContent=fresh?'내 사주 보기':a==='edit'?'「'+NOW.name+'」 고치기':'사람 추가';
+ $('intro').hidden=!fresh;$('exwrap').hidden=!fresh;
+ fillF(NOW.v||DEF);
+ $('sname').value=a==='edit'?NOW.name:!n?'나':NOW.src==='link'&&NOW.name?NOW.name:'';
+ $('fsub').textContent=a==='edit'?'고친 내용 저장':'저장하고 보기';
+ $('err').hidden=true;dupChk()}
+function dupChk(){const n=$('sname').value.trim(),hit=!!n&&loadS().some(o=>o.name===n)&&!(fmode==='edit'&&n===NOW.name);
+ $('dup').hidden=!hit;if(hit)$('dup').textContent='「'+n+'」'+josa(n,'이','가')+' 이미 있어요. 저장하면 생년월일을 이 내용으로 바꾸고, 보관함은 그대로 둬요.'}
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)};
+async function copyLink(v,n,hash){
+ const q=new URLSearchParams();IDS.forEach(k=>{if((k!=='clon'&&k!=='ctz')||v.place==='custom')q.set(k,v[k])});if(v.corr===false)q.set('corr','0');if(n)q.set('n',n);
+ const url=location.origin+location.pathname+'?'+q+(hash||'');
+ try{await navigator.clipboard.writeText(url);toast('링크를 복사했어요. 이 링크를 열면 같은 사람·같은 화면이 열려요.')}catch(e){prompt('이 링크를 복사하세요',url)}}
+function pick(i){const o=loadS()[i];if(!o)return false;const e=setPerson(o.v,'saved',o.name);if(e){toast(e);return false}hubY=0;return true}
+
+// ── 입력 ──
+$('sname').addEventListener('input',dupChk);
+$('f').addEventListener('change',formSync);
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=read(),c=calcV(v);
+ if(c.err){$('err').textContent=c.err;$('err').hidden=false;return}
+ const a=loadS(),name=$('sname').value.trim()||'사주 '+(a.length+1);
+ // 같은 이름이 있으면 그 사람의 생년월일만 바꾼다(저장 시각·덧붙인 필드는 그대로 — 사람 탭 순서가 흔들리지 않게)
+ const j=a.findIndex(o=>o.name===name),k=fmode==='edit'?a.findIndex(o=>o.name===NOW.name):-1;
+ if(j>=0)a[j]={...a[j],name,v};else if(k>=0)a[k]={...a[k],name,v};else a.unshift({name,v,t:Date.now()});
+ if(!storeS(a)){$('err').textContent='저장하지 못했어요. 브라우저의 사이트 데이터 저장이 꺼져 있는지 확인해 주세요.';$('err').hidden=false;return}
+ try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+ Object.assign(NOW,{v,M:c.M,src:'saved',name});hubY=0;go('#/')});
+$('ex').addEventListener('click',()=>{setPerson(DEF,'example',null);hubY=0;go('#/')});
+
+// ── 누르기 ──
+document.addEventListener('click',e=>{
+ const l=e.target.closest('a[href^="#/"]');
+ if(l){if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();go(l.getAttribute('href'));return}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.classList.contains('ah')){const op=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',op);$(b.getAttribute('aria-controls')).hidden=!op;b.closest('.ai').classList.toggle('open',op);return}
+ if(b.dataset.copy!=null){copyLink(NOW.v,nm(),location.hash);return}
+ if(b.dataset.pi!=null){if(pick(+b.dataset.pi))show();return}
+ const act=b.dataset.act;if(!act)return;const i=+b.dataset.i,o=loadS()[i];if(!o)return;
+ if(act==='see'){if(pick(i))go('#/')}
+ else if(act==='edit'){if(pick(i))go('#/edit')}
+ else if(act==='link')copyLink(o.v,o.name,'#/');
+ else if(act==='del'&&confirm('「'+o.name+'」'+josa(o.name,'을','를')+' 지울까요?')){const a=loadS();a.splice(i,1);storeS(a);
+  if(NOW.src==='saved'&&NOW.name===o.name){NOW.src='last';NOW.name=null}
+  toast('「'+o.name+'」'+josa(o.name,'을','를')+' 지웠어요.');show()}
 });
-$('slist').addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;const a=loadS();
- if(b.dataset.x!=null){const o=a[+b.dataset.x];if(o&&confirm('「'+o.name+'」을(를) 목록에서 지울까요?')){a.splice(+b.dataset.x,1);storeS(a);smsg('「'+o.name+'」을(를) 지웠습니다.');drawSaved()}return}
- const o=a[+b.dataset.i];if(!o)return;
- IDS.forEach(k=>{if(o.v[k]!=null)$(k).value=o.v[k]});$('corr').checked=o.v.corr!==false;$('sname').value=o.name;
- run(true);drawSaved();smsg('「'+o.name+'」의 사주를 불러왔습니다.');
-});
-$('slink').addEventListener('click',async()=>{
- const v=read(),q=new URLSearchParams();IDS.forEach(k=>{if((k!=='clon'&&k!=='ctz')||v.place==='custom')q.set(k,v[k])});if(!v.corr)q.set('corr','0');
- const n=$('sname').value.trim();if(n)q.set('n',n);
- const url=location.origin+location.pathname+'?'+q;
- try{await navigator.clipboard.writeText(url);smsg('링크를 복사했습니다. 이 링크를 열면 같은 사주 결과가 나옵니다.')}catch(e){prompt('이 링크를 복사하세요',url)}
-});
-if(QP.has('n'))$('sname').value=QP.get('n');
-$('f').addEventListener('change',drawSaved);
-drawSaved();
-$('f').addEventListener('submit',e=>{e.preventDefault();run(true)});
-$('f').addEventListener('change',()=>run(true));
-run(false);
-// 메뉴에서 지금 보고 있는 구역을 표시한다. 구역은 run() 때마다 다시 그려지므로 매번 id로 찾는다.
-const navEl=document.querySelector('.nav'),navA=[...navEl.querySelectorAll('a')];let navCur=null,navTick=false;
-function spy(){navTick=false;const top=Math.max(navEl.getBoundingClientRect().bottom,0)+80;let cur=null;
- for(const a of navA){const s=document.querySelector(a.getAttribute('href'));if(s&&s.getBoundingClientRect().top<=top)cur=a}
- if(cur===navCur)return;navCur=cur;navA.forEach(a=>{a.classList.toggle('on',a===cur);if(a===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
- // 휴대폰에서 메뉴가 가로로 넘칠 때 현재 항목이 보이게 메뉴만 옆으로 민다(페이지는 움직이지 않음)
- if(cur){const l=cur.offsetLeft-navEl.offsetLeft,w=navEl.clientWidth;if(l<navEl.scrollLeft||l+cur.offsetWidth>navEl.scrollLeft+w)navEl.scrollLeft=l-(w-cur.offsetWidth)/2}}
-addEventListener('scroll',()=>{if(!navTick){navTick=true;requestAnimationFrame(spy)}},{passive:true});
-addEventListener('resize',spy);spy();
+addEventListener('popstate',()=>{if(location.href!==shownH)show()});
+addEventListener('hashchange',()=>{if(location.href!==shownH)show()});
+
+// ── 처음 열 때 사람 정하기: 링크 → 마지막 입력 → 저장 목록의 첫 사람 → (없으면) 처음 방문 ──
+{const QP=new URLSearchParams(location.search);let last=null;try{last=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ let err=null;
+ if(QP.has('y')){const u={};IDS.forEach(k=>{if(QP.has(k))u[k]=QP.get(k)});u.corr=QP.get('corr')!=='0';err=setPerson(u,'link',QP.get('n'))}
+ if(!NOW.M&&last)setPerson(last,'last',null);
+ if(!NOW.M){const a=loadS();if(a.length){const o=byT(a)[0].o;setPerson(o.v,'saved',o.name)}}
+ show();
+ if(err){if(SCR[0]==='add'){$('err').textContent=err;$('err').hidden=false}else toast(err)}}
 }
