@@ -290,8 +290,9 @@ footer p{max-width:90ch}
 </template>
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
-<script src="engine.js"></script>
-<script src="texts.js"></script>
-<script src="app.js"></script>
+<!-- 배포할 때마다 v 값을 바꾼다: GitHub Pages가 js를 10분 캐시해서, 새 index.html에 예전 app.js가 붙으면 화면이 깨진다 -->
+<script src="engine.js?v=20261215b"></script>
+<script src="texts.js?v=20261215b"></script>
+<script src="app.js?v=20261215b"></script>
 </body>
 </html>
