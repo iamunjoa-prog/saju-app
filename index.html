@@ -159,6 +159,15 @@ a.btn{display:inline-grid;place-items:center;text-decoration:none}
 @media(prefers-reduced-motion:no-preference){.chev{transition:transform .2s}}
 .ab{padding:0 4px 18px}
 .more{color:var(--key-ink);font-weight:500;text-decoration:none}
+/* ── 아이 풀이(4단계): 보기 띠, 이렇게 도와주세요(연레몬 상자), 근거 줄 ── */
+.vband{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;font-size:15px;line-height:1.5}
+.vband p{margin:0;flex:1 1 220px}
+.vband button{flex:none;min-height:44px;padding:0 16px;font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:var(--tab);border:0;border-radius:999px;cursor:pointer}
+.kin{margin:-6px 0 0}
+.khelp{margin:10px 0 8px;padding:12px 14px;border-radius:10px;background:var(--key-soft);color:var(--ink)}
+.khelp b{display:block;font-size:14px;margin-bottom:2px}.khelp p{margin:0}
+.kb{font-size:13px;color:var(--sub);margin:6px 0 0;max-width:none}
+.kold h4{font-size:16px;font-weight:500;margin:0 0 6px}
 .nextb{display:flex;align-items:center;justify-content:center;min-height:52px;margin-top:24px;border:1px solid var(--line);border-radius:12px;background:var(--deep);color:var(--on-deep);font-weight:500;text-decoration:none}
 .basis{margin-top:28px;font-size:13px;color:var(--sub);letter-spacing:0}
 .basis summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--ink);font-size:15px;font-weight:500}
@@ -256,7 +265,7 @@ input[type=number]{-moz-appearance:textfield}
 footer{color:var(--sub);font-size:13px}
 footer p{max-width:90ch}
 /* 13px 이하 작은 글씨는 음수 자간을 쓰지 않는다(글자가 붙어 읽기 어려움) */
-.note,.lab,.fld label,.gk,.tag,.grid4 small,.grid4 .rh,.plist small,.mc small,.dl,.as,.who,.gt,.hc small,.ats,.nowt,.basis,.dy small,.clab,.dt th,.mo .gd,.dc .gd,.card h3 .gd,.ssl .card h3 span,footer{letter-spacing:0}
+.note,.lab,.fld label,.gk,.tag,.grid4 small,.grid4 .rh,.plist small,.mc small,.dl,.as,.who,.gt,.hc small,.ats,.nowt,.basis,.dy small,.clab,.dt th,.kb,.mo .gd,.dc .gd,.card h3 .gd,.ssl .card h3 span,footer{letter-spacing:0}
 @media(max-width:860px){.hero,.tj{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.wide2{grid-column:auto}.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .full{grid-column:1/-1}.grid4 .rh{font-size:12px;padding-right:4px}.tag{font-size:12px;padding:1px 4px}.board{padding:14px 10px}.yr{grid-template-columns:minmax(0,1fr)}.clab{font-size:11px}}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--sub);font-size:13px;flex:none}}
@@ -307,8 +316,8 @@ footer p{max-width:90ch}
 <p id="toast" class="toast" role="status" aria-live="polite"></p>
 
 <!-- 배포할 때마다 v 값을 바꾼다: GitHub Pages가 js를 10분 캐시해서, 새 index.html에 예전 app.js가 붙으면 화면이 깨진다 -->
-<script src="engine.js?v=20261215d"></script>
-<script src="texts.js?v=20261215d"></script>
-<script src="app.js?v=20261215d"></script>
+<script src="engine.js?v=20261215e"></script>
+<script src="texts.js?v=20261215e"></script>
+<script src="app.js?v=20261215e"></script>
 </body>
 </html>
